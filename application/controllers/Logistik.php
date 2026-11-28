@@ -16367,9 +16367,11 @@ class Logistik extends CI_Controller
 		$opsi = $_POST["opsi"];
 		if($opsi == 'html'){
 			$pilih = $_POST["list_pilih"];
+			$qty = $_POST["list_qty"];
 			$lNmKer = $_POST["list_nmker"];
 		}else{
 			$pilih = $_GET["corr"];
+			$qty = $_GET["qty"];
 			$lNmKer = $_GET["jenis"];
 		}
 		$html = '';
@@ -16409,10 +16411,10 @@ class Logistik extends CI_Controller
 							<td style="padding:5px;border:1px solid #808080;font-weight:bold" rowspan="3">UKURAN</td>';
 							foreach($getLabel->result() as $lbl){
 								$getGsm = $this->db->query("SELECT nm_ker,g_label FROM m_roll WHERE status_p='Open' AND t_cor='$pilih' AND nm_ker='$lbl->nm_ker' GROUP BY nm_ker,g_label");
-								$nrs = $getGsm->num_rows() * 2;
+								($qty == 'ROLL') ? $nrs = $getGsm->num_rows() * 2 : $nrs = $getGsm->num_rows();
 								$html .='<td style="padding:5px;border:1px solid #808080;font-weight:bold;text-align:center" colspan="'.$nrs.'">'.$lbl->nm_ker.'</td>';
 							}
-							if($opsi == 'html'){
+							if($opsi == 'html' && $qty == 'ROLL'){
 								$html .='<td style="padding:5px;border:1px solid #808080;font-weight:bold" '.$clsPTK.' rowspan="1">ACUAN BERAT</td>';
 							}
 						$html .='</tr>';
@@ -16420,11 +16422,12 @@ class Logistik extends CI_Controller
 						$html .='<tr>';
 							foreach($getLabel->result() as $lbl){
 								$getGsm = $this->db->query("SELECT nm_ker,g_label FROM m_roll WHERE status_p='Open' AND t_cor='$pilih' AND nm_ker='$lbl->nm_ker' GROUP BY nm_ker,g_label");
+								($qty == 'ROLL') ? $cLs1 = 'colspan="2"' : $cLs1 = '';
 								foreach($getGsm->result() as $gsm){
-									$html .='<td style="padding:5px;border:1px solid #808080;background:#e9e9e9;font-weight:bold;text-align:center" colspan="2">'.$gsm->g_label.'</td>';
+									$html .='<td style="padding:5px;border:1px solid #808080;background:#e9e9e9;font-weight:bold;text-align:center" '.$cLs1.'>'.$gsm->g_label.'</td>';
 								}
 							}
-							if($opsi == 'html'){
+							if($opsi == 'html' && $qty == 'ROLL'){
 								$html .='<td style="padding:5px;border:1px solid #808080;background:#e9e9e9;font-weight:bold" '.$clsPTK.'>PER GSM</td>';
 							}
 						$html .='</tr>';
@@ -16433,11 +16436,15 @@ class Logistik extends CI_Controller
 							foreach($getLabel->result() as $lbl){
 								$getGsm = $this->db->query("SELECT nm_ker,g_label FROM m_roll WHERE status_p='Open' AND t_cor='$pilih' AND nm_ker='$lbl->nm_ker' GROUP BY nm_ker,g_label");
 								foreach($getGsm->result() as $gsm){
-									$html .='<td style="padding:5px 12px;border:1px solid #808080;background:#e9e9e9;font-weight:bold;text-align:center">U</td>
-									<td style="padding:5px 12px;border:1px solid #808080;background:#e9e9e9;font-weight:bold;text-align:center">S</td>';
+									if($qty == 'ROLL'){
+										$html .='<td style="padding:5px 12px;border:1px solid #808080;background:#e9e9e9;font-weight:bold;text-align:center">U</td>
+										<td style="padding:5px 12px;border:1px solid #808080;background:#e9e9e9;font-weight:bold;text-align:center">S</td>';
+									}else{
+										$html .='<td style="padding:5px 12px;border:1px solid #808080;background:#e9e9e9;font-weight:bold;text-align:center">B</td>';
+									}
 								}
 							}
-							if($opsi == 'html'){
+							if($opsi == 'html' && $qty == 'ROLL'){
 								foreach($getPTK->result() as $p){
 									$html .='<td style="padding:5px;border:1px solid #808080;background:#e9e9e9;font-weight:bold">'.$p->g_label.'</td>';
 								}
@@ -16461,56 +16468,77 @@ class Logistik extends CI_Controller
 								WHERE r.status_p='Open' AND r.t_cor='$pilih' AND r.nm_ker='$lbl->nm_ker'
 								GROUP BY r.nm_ker,r.g_label");
 								foreach($getGsm->result() as $gsm){
-									// CEK PTK
-									$qP = $this->db->query("SELECT*FROM m_roll_ptk WHERE t_cor='$pilih' AND g_label='$gsm->g_label' AND width='$width->width'");
-									if($qP->num_rows() == 0){
-										$uPTK = "";
-										$sPTK = "";
+									// ROLL
+									if($qty == 'ROLL'){
+										// CEK PTK
+										$qP = $this->db->query("SELECT*FROM m_roll_ptk WHERE t_cor='$pilih' AND g_label='$gsm->g_label' AND width='$width->width'");
+										if($qP->num_rows() == 0){
+											$uPTK = "";
+											$sPTK = "";
+										}else{
+											$ptk = $qP->row()->ptk;
+											$uPTK = "AND (weight - seset) > '$ptk'";
+											$sPTK = "AND (weight - seset) <= '$ptk'";
+										}
+										$getWidth = $this->db->query("SELECT nm_ker,g_label,width,COUNT(width) as jml FROM m_roll
+										WHERE status_p='Open' AND t_cor='$pilih' AND nm_ker='$gsm->nm_ker' AND g_label='$gsm->g_label' AND width='$width->width' $uPTK
+										GROUP BY nm_ker,width");
+										// UTUH
+										if($opsi != 'html'){
+											$gbGsm = '#e9e9e9';
+										}else if($gsm->jenis != null){
+											$gbGsm = $gsm->bg_u;
+										}else{
+											$gbGsm = '#fff';
+										}
+										if($getWidth->num_rows() == 0){
+											$html .='<td style="padding:5px;border:1px solid #808080;font-weight:bold;text-align:center;background:'.$gbGsm.'">-</td>';
+										}else{
+											$html .='<td style="padding:5px;border:1px solid #808080;font-weight:bold;text-align:center" class="uu-'.$gsm->t_cor.$gsm->nm_ker.$gsm->g_label.round($width->width,2).'">
+												<button style="background:transparent;font-weight:bold;margin:0;padding:0;border:0" onclick="btnListRoll('."'".$gsm->t_cor."'".', '."'".$gsm->nm_ker."'".', '."'".$gsm->g_label."'".', '."'".round($width->width,2)."'".', '."'UTUH'".')">'.$getWidth->row()->jml.'</button>
+											</td>';
+										}
+										// SISA
+										$getWSisa = $this->db->query("SELECT nm_ker,g_label,width,COUNT(width) as jml FROM m_roll
+										WHERE status_p='Open' AND t_cor='$pilih' AND nm_ker='$gsm->nm_ker' AND g_label='$gsm->g_label' AND width='$width->width' $sPTK
+										GROUP BY nm_ker,width");
+										if($opsi != 'html'){
+											$gbGsmS = '#e9e9e9';
+										}else if($gsm->jenis != null){
+											$gbGsmS = $gsm->bg_s;
+										}else{
+											$gbGsmS = '#fff';
+										}
+										if($getWSisa->num_rows() == 0 || $qP->num_rows() == 0){
+											$html .='<td style="padding:5px;border:1px solid #808080;font-weight:bold;text-align:center;background:'.$gbGsmS.'">-</td>';
+										}else{
+											$html .='<td style="padding:5px;border:1px solid #808080;font-weight:bold;text-align:center" class="ss-'.$gsm->t_cor.$gsm->nm_ker.$gsm->g_label.round($width->width,2).'">
+												<button style="background:transparent;font-weight:bold;margin:0;padding:0;border:0" onclick="btnListRoll('."'".$gsm->t_cor."'".', '."'".$gsm->nm_ker."'".', '."'".$gsm->g_label."'".', '."'".round($width->width,2)."'".', '."'SISA'".')">'.$getWSisa->row()->jml.'</button>
+											</td>';
+										}
 									}else{
-										$ptk = $qP->row()->ptk;
-										$uPTK = "AND (weight - seset) > '$ptk'";
-										$sPTK = "AND (weight - seset) <= '$ptk'";
-									}
-									$getWidth = $this->db->query("SELECT nm_ker,g_label,width,COUNT(width) as jml FROM m_roll
-									WHERE status_p='Open' AND t_cor='$pilih' AND nm_ker='$gsm->nm_ker' AND g_label='$gsm->g_label' AND width='$width->width' $uPTK
-									GROUP BY nm_ker,width");
-									// UTUH
-									if($opsi != 'html'){
-										$gbGsm = '#e9e9e9';
-									}else if($gsm->jenis != null){
-										$gbGsm = $gsm->bg_u;
-									}else{
-										$gbGsm = '#fff';
-									}
-									if($getWidth->num_rows() == 0){
-										$html .='<td style="padding:5px;border:1px solid #808080;font-weight:bold;text-align:center;background:'.$gbGsm.'">-</td>';
-									}else{
-										$html .='<td style="padding:5px;border:1px solid #808080;font-weight:bold;text-align:center">
-											<button style="background:transparent;font-weight:bold;margin:0;padding:0;border:0" onclick="btnListRoll('."'".$gsm->t_cor."'".', '."'".$gsm->nm_ker."'".', '."'".$gsm->g_label."'".', '."'".round($width->width,2)."'".', '."'UTUH'".')">'.$getWidth->row()->jml.'</button>
-										</td>';
-									}
-									// SISA
-									$getWSisa = $this->db->query("SELECT nm_ker,g_label,width,COUNT(width) as jml FROM m_roll
-									WHERE status_p='Open' AND t_cor='$pilih' AND nm_ker='$gsm->nm_ker' AND g_label='$gsm->g_label' AND width='$width->width' $sPTK
-									GROUP BY nm_ker,width");
-									if($opsi != 'html'){
-										$gbGsmS = '#e9e9e9';
-									}else if($gsm->jenis != null){
-										$gbGsmS = $gsm->bg_s;
-									}else{
-										$gbGsmS = '#fff';
-									}
-									if($getWSisa->num_rows() == 0 || $qP->num_rows() == 0){
-										$html .='<td style="padding:5px;border:1px solid #808080;font-weight:bold;text-align:center;background:'.$gbGsmS.'">-</td>';
-									}else{
-										$html .='<td style="padding:5px;border:1px solid #808080;font-weight:bold;text-align:center">
-											<button style="background:transparent;font-weight:bold;margin:0;padding:0;border:0" onclick="btnListRoll('."'".$gsm->t_cor."'".', '."'".$gsm->nm_ker."'".', '."'".$gsm->g_label."'".', '."'".round($width->width,2)."'".', '."'SISA'".')">'.$getWSisa->row()->jml.'</button>
-										</td>';
+										$getWeight = $this->db->query("SELECT nm_ker,g_label,width,SUM(weight) as jml FROM m_roll
+										WHERE status_p='Open' AND t_cor='$pilih' AND nm_ker='$gsm->nm_ker' AND g_label='$gsm->g_label' AND width='$width->width'
+										GROUP BY nm_ker,width");
+										if($opsi != 'html'){
+											$gbGsmB = '#e9e9e9';
+										}else if($gsm->jenis != null){
+											$gbGsmB = $gsm->bg_u;
+										}else{
+											$gbGsmB = '#fff';
+										}
+										if($getWeight->num_rows() == 0){
+											$html .='<td style="padding:5px;border:1px solid #808080;font-weight:bold;text-align:center;background:'.$gbGsmB.'">-</td>';
+										}else{
+											$html .='<td style="padding:5px;border:1px solid #808080;font-weight:bold;text-align:center" class="uu-'.$gsm->t_cor.$gsm->nm_ker.$gsm->g_label.round($width->width,2).'">
+												<button style="background:transparent;font-weight:bold;margin:0;padding:0;border:0" onclick="btnListRoll('."'".$gsm->t_cor."'".', '."'".$gsm->nm_ker."'".', '."'".$gsm->g_label."'".', '."'".round($width->width,2)."'".', '."'BERAT'".')">'.number_format($getWeight->row()->jml,0,',','.').'</button>
+											</td>';
+										}
 									}
 								}
 							}
 							// PATOKAN SISA
-							if($opsi == 'html'){
+							if($opsi == 'html' && $qty == 'ROLL'){
 								foreach($getPTK->result() as $p){
 									$qC = $this->db->query("SELECT*FROM m_roll_ptk WHERE t_cor='$p->t_cor' AND g_label='$p->g_label' AND width='$width->width'");
 									($qC->num_rows() == 0 || ($qC->num_rows() != 0 && $qC->row()->ptk == 0)) ? $cc = '' : $cc = $qC->row()->ptk;
@@ -16531,36 +16559,50 @@ class Logistik extends CI_Controller
 									$wWidth = $this->db->query("SELECT nm_ker,g_label,width FROM m_roll WHERE status_p='Open' AND t_cor='$pilih' AND nm_ker='$gsm->nm_ker' AND g_label='$gsm->g_label' GROUP BY nm_ker,g_label,width");
 									$totSumUtuh = 0;
 									$totSumSisa = 0;
+									$totSumBerat = 0;
 									foreach($wWidth->result() as $w1){
-										// CEK PTK
-										$qP1 = $this->db->query("SELECT*FROM m_roll_ptk WHERE t_cor='$pilih' AND g_label='$w1->g_label' AND width='$w1->width'");
-										if($qP1->num_rows() == 0){
-											$uPTK1 = "";
-											$sPTK1 = "";
+										// ROLL
+										if($qty == 'ROLL'){
+											// CEK PTK
+											$qP1 = $this->db->query("SELECT*FROM m_roll_ptk WHERE t_cor='$pilih' AND g_label='$w1->g_label' AND width='$w1->width'");
+											if($qP1->num_rows() == 0){
+												$uPTK1 = "";
+												$sPTK1 = "";
+											}else{
+												$ptk1 = $qP1->row()->ptk;
+												$uPTK1 = "AND (weight - seset) > '$ptk1'";
+												$sPTK1 = "AND (weight - seset) <= '$ptk1'";
+											}
+											// UTUH
+											$getWUtuh1 = $this->db->query("SELECT COUNT(width) as jml FROM m_roll
+											WHERE status_p='Open' AND t_cor='$pilih' AND nm_ker='$w1->nm_ker' AND g_label='$w1->g_label' AND width='$w1->width' $uPTK1
+											GROUP BY nm_ker,width");
+											$totSumUtuh += ($getWUtuh1->num_rows() == 0) ? 0 : $getWUtuh1->row()->jml;
+											// SISA
+											$getWSisa1 = $this->db->query("SELECT COUNT(width) as jml FROM m_roll
+											WHERE status_p='Open' AND t_cor='$pilih' AND nm_ker='$w1->nm_ker' AND g_label='$w1->g_label' AND width='$w1->width' $sPTK1
+											GROUP BY nm_ker,width");
+											$totSumSisa += ($getWSisa1->num_rows() == 0 || $qP1->num_rows() == 0) ? 0 : $getWSisa1->row()->jml;
 										}else{
-											$ptk1 = $qP1->row()->ptk;
-											$uPTK1 = "AND (weight - seset) > '$ptk1'";
-											$sPTK1 = "AND (weight - seset) <= '$ptk1'";
+											$getBerat1 = $this->db->query("SELECT SUM(weight) as jml FROM m_roll
+											WHERE status_p='Open' AND t_cor='$pilih' AND nm_ker='$w1->nm_ker' AND g_label='$w1->g_label' AND width='$w1->width'
+											GROUP BY nm_ker,width");
+											$totSumBerat += ($getBerat1->num_rows() == 0) ? 0 : $getBerat1->row()->jml;
 										}
-										// UTUH
-										$getWUtuh1 = $this->db->query("SELECT COUNT(width) as jml FROM m_roll
-										WHERE status_p='Open' AND t_cor='$pilih' AND nm_ker='$w1->nm_ker' AND g_label='$w1->g_label' AND width='$w1->width' $uPTK1
-										GROUP BY nm_ker,width");
-										$totSumUtuh += ($getWUtuh1->num_rows() == 0) ? 0 : $getWUtuh1->row()->jml;
-										// SISA
-										$getWSisa1 = $this->db->query("SELECT COUNT(width) as jml FROM m_roll
-										WHERE status_p='Open' AND t_cor='$pilih' AND nm_ker='$w1->nm_ker' AND g_label='$w1->g_label' AND width='$w1->width' $sPTK1
-										GROUP BY nm_ker,width");
-										$totSumSisa += ($getWSisa1->num_rows() == 0 || $qP1->num_rows() == 0) ? 0 : $getWSisa1->row()->jml;
 									}
 									// TEXT
-									$txtUtuh = ($totSumUtuh == 0) ? '-' : number_format($totSumUtuh,0,',','.');
-									$txtSisa = ($totSumSisa == 0) ? '-' : number_format($totSumSisa,0,',','.');
-									$html .='<td style="padding:5px;border:1px solid #808080;background:#e9e9e9;font-weight:bold;text-align:center">'.$txtUtuh.'</td>
-									<td style="padding:5px;border:1px solid #808080;background:#e9e9e9;font-weight:bold;text-align:center">'.$txtSisa.'</td>';
+									if($qty == 'ROLL'){
+										$txtUtuh = ($totSumUtuh == 0) ? '-' : number_format($totSumUtuh,0,',','.');
+										$txtSisa = ($totSumSisa == 0) ? '-' : number_format($totSumSisa,0,',','.');
+										$html .='<td style="padding:5px;border:1px solid #808080;background:#e9e9e9;font-weight:bold;text-align:center">'.$txtUtuh.'</td>
+										<td style="padding:5px;border:1px solid #808080;background:#e9e9e9;font-weight:bold;text-align:center">'.$txtSisa.'</td>';
+									}else{
+										$txtBerat = ($totSumBerat == 0) ? '-' : number_format($totSumBerat,0,',','.');
+										$html .='<td style="padding:5px;border:1px solid #808080;background:#e9e9e9;font-weight:bold;text-align:center">'.$txtBerat.'</td>';
+									}
 								}
 							}
-							if($opsi == 'html'){
+							if($opsi == 'html' && $qty == 'ROLL'){
 								$html .='<td style="padding:5px;border:1px solid #808080;background:#e9e9e9;font-weight:bold" '.$clsPTK.'></td>';
 							}
 						$html .='</tr>';
@@ -16582,13 +16624,14 @@ class Logistik extends CI_Controller
 	function changePDF()
 	{
 		$pilih = $_POST["list_pilih"];
+		$qty = $_POST["list_qty"];
 		$nmker = $_POST["list_nmker"];
 		// pdf
 		$pdf = '<div class="card-body row" style="padding:3px 6px 6px">
 			<div class="col-md-1"></div>
 			<div class="col-md-11">
 				<a target="_blank" class="btn btn-sm btn-danger" style="font-weight:bold;padding:8px 12px" href="'.base_url('Logistik/listGudang?corr='.$pilih.'&jenis='.$nmker.'').'"><i class="fas fa-file-pdf"></i> LIST PDF</a>
-				<a target="_blank" class="btn btn-sm btn-danger" style="font-weight:bold;padding:8px 12px" href="'.base_url('Logistik/cariListRoll?corr='.$pilih.'&jenis='.$nmker.'').'"><i class="fas fa-file-pdf"></i> TABLE PDF</a>
+				<a target="_blank" class="btn btn-sm btn-danger" style="font-weight:bold;padding:8px 12px" href="'.base_url('Logistik/cariListRoll?corr='.$pilih.'&jenis='.$nmker.'&qty='.$qty.'').'"><i class="fas fa-file-pdf"></i> TABLE PDF</a>
 			</div>
 		</div>';
 
@@ -16680,17 +16723,21 @@ class Logistik extends CI_Controller
 			$qR = $this->db->query("SELECT*FROM m_roll WHERE t_cor LIKE '%$t_cor%' AND nm_ker LIKE '%$nm_ker%' AND g_label LIKE '%$g_label%' AND width LIKE '%$width%' AND roll LIKE '%$c_roll%' ORDER BY t_cor, i_tgl, nm_ker, g_label, width");
 		}else{
 			// CEK PTK
-			$qP = $this->db->query("SELECT*FROM m_roll_ptk WHERE t_cor='$t_cor' AND g_label='$g_label' AND width='$width'");
-			if($qP->num_rows() == 0){
+			if($opsi == 'BERAT'){
 				$uPTK = "";
 			}else{
-				$ptk = $qP->row()->ptk;
-				if($opsi == 'UTUH'){
-					$uPTK = "AND (weight - seset) > '$ptk'";
-				}else if($opsi == 'SISA'){
-					$uPTK = "AND (weight - seset) <= '$ptk'";
-				}else{
+				$qP = $this->db->query("SELECT*FROM m_roll_ptk WHERE t_cor='$t_cor' AND g_label='$g_label' AND width='$width'");
+				if($qP->num_rows() == 0){
 					$uPTK = "";
+				}else{
+					$ptk = $qP->row()->ptk;
+					if($opsi == 'UTUH'){
+						$uPTK = "AND (weight - seset) > '$ptk'";
+					}else if($opsi == 'SISA'){
+						$uPTK = "AND (weight - seset) <= '$ptk'";
+					}else{
+						$uPTK = "";
+					}
 				}
 			}
 			$qR = $this->db->query("SELECT*FROM m_roll WHERE status_p='Open' AND t_cor='$t_cor' AND nm_ker='$nm_ker' AND g_label='$g_label' AND width='$width' $uPTK ORDER BY nm_ker, g_label, width");
@@ -16713,7 +16760,7 @@ class Logistik extends CI_Controller
 					<td style="background:#f2f2f2;padding:6px;font-weight:bold;text-align:center;border:1px solid #dee2e6">JOINT</td>
 					<td style="background:#f2f2f2;padding:6px;font-weight:bold;text-align:center;border:1px solid #dee2e6">KETERANGAN</td>
 					<td style="background:#f2f2f2;padding:6px;font-weight:bold;text-align:center;border:1px solid #dee2e6">STATUS</td>';
-					if($opsi == 'CARI'){
+					// if($opsi == 'CARI'){
 						$html .= '
 							<td style="background:#f2f2f2;padding:6px;font-weight:bold;text-align:center;border:1px solid #dee2e6">G_AC</td>
 							<td style="background:#f2f2f2;padding:6px;font-weight:bold;text-align:center;border:1px solid #dee2e6">RCT</td>
@@ -16721,10 +16768,11 @@ class Logistik extends CI_Controller
 							<td style="background:#f2f2f2;padding:6px;font-weight:bold;text-align:center;border:1px solid #dee2e6">COBB</td>
 							<td style="background:#f2f2f2;padding:6px;font-weight:bold;text-align:center;border:1px solid #dee2e6">MOIS</td>
 						';
-					}
+					// }
 					$html .= '<td style="background:#f2f2f2;padding:6px;font-weight:bold;text-align:center;border:1px solid #dee2e6">AKSI</td>
 				</tr>';
 				$i = 0;
+				$sumWeight = 0;
 				foreach($qR->result() as $r){
 					$i++;
 					// STATUS
@@ -16744,7 +16792,16 @@ class Logistik extends CI_Controller
 						$OpsI = 'LIST';
 					}
 					($r->status_p == 'Open') ? $bOpsII = 'onclick="editRollCorr('."'".$r->id."'".', '."'".$OpsI."'".')"' : $bOpsII = 'disabled';
-					$aksi = '<button type="button" style="font-weight:bold" class="btn btn-warning btn-xs" '.$bOpsII.'>EDIT</button>';
+					if($r->status_p == 'Open'){
+						$tBtn = 'btn-danger';
+						$tTxt = 'CLOSE';
+						$bOpsCC = 'onclick="editRollCorr('."'".$r->id."'".', '."'Close'".')"';
+					}else{
+						$tBtn = 'btn-success';
+						$tTxt = 'OPEN';
+						$bOpsCC = 'onclick="editRollCorr('."'".$r->id."'".', '."'Open'".')"';
+					}
+					$aksi = '<button type="button" style="font-weight:bold" class="btn btn-warning btn-xs" '.$bOpsII.'>EDIT</button> <button type="button" style="font-weight:bold" class="btn '.$tBtn.' btn-xs" '.$bOpsCC.'>'.$tTxt.'</button>';
 					$berat = $r->weight - $r->seset;
 					// cek roll
 					$gn = $this->db->query("SELECT*FROM trs_so_guna WHERE roll='$r->roll'");
@@ -16756,11 +16813,11 @@ class Logistik extends CI_Controller
 						<td style="padding:6px;text-align:center;border:1px solid #dee2e6">'.$r->nm_ker.'</td>
 						<td style="padding:6px;text-align:center;border:1px solid #dee2e6">'.$r->g_label.'</td>
 						<td style="padding:6px;text-align:center;border:1px solid #dee2e6">'.round($r->width,2).'</td>
-						<td style="padding:6px;text-align:center;border:1px solid #dee2e6">'.number_format($berat).'</td>
+						<td style="padding:6px;text-align:center;border:1px solid #dee2e6">'.number_format($berat,0,',','.').'</td>
 						<td style="padding:6px;text-align:center;border:1px solid #dee2e6">'.$r->joint.'</td>
 						<td style="padding:6px;border:1px solid #dee2e6">'.$r->ket.'</td>
 						<td style="padding:6px;text-align:center;border;border:1px solid #dee2e6">'.$pStt.'</td>';
-						if($opsi == 'CARI'){
+						// if($opsi == 'CARI'){
 							($r->g_ac != 0) ? $g_ac = round($r->g_ac,2) : $g_ac = '-';
 							($r->rct != 0) ? $rct = round($r->rct,2) : $rct = '-';
 							($r->bi != 0) ? $bi = round($r->bi,2) : $bi = '-';
@@ -16773,8 +16830,17 @@ class Logistik extends CI_Controller
 								<td style="padding:6px;text-align:center;border:1px solid #dee2e6">'.$cobb.'</td>
 								<td style="padding:6px;text-align:center;border:1px solid #dee2e6">'.$moisture.'</td>
 							';
-						}
+						// }
 						$html .= '<td style="padding:6px;text-align:center;border:1px solid #dee2e6">'.$aksi.'</td>
+					</tr>';
+					$sumWeight += $berat;
+				}
+				// TOTAL
+				if($qR->num_rows() > 1){
+					$html .= '<tr>
+						<td style="background:#f2f2f2;padding:6px;font-weight:bold;text-align:center;border:1px solid #dee2e6;text-align:right" colspan="6">TOTAL BERAT</td>
+						<td style="background:#f2f2f2;padding:6px;font-weight:bold;text-align:center;border:1px solid #dee2e6">'.number_format($sumWeight,0,',','.').'</td>
+						<td style="background:#f2f2f2;padding:6px;font-weight:bold;text-align:center;border:1px solid #dee2e6" colspan="9"></td>
 					</tr>';
 				}
 			$html .= '</table></div>';

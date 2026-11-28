@@ -5400,13 +5400,54 @@ class M_logistik extends CI_Model
 	{
 		$id = $_POST["id"];
 		$cab = $_POST["corcab"];
+		$opsi = $_POST["pilihan"];
+		$t_cor = $_POST["xHt_cor"];
+		$nm_ker = $_POST["xHnm_ker"];
+		$g_label = $_POST["xHg_label"];
+		$width = $_POST["xHwidth"];
 
-		$this->db->set('t_cor', $cab);
+		if($opsi == 'Open' || $opsi == 'Close'){
+			$this->db->set('status_p', $opsi);
+		}else{
+			$this->db->set('t_cor', $cab);
+		}
 		$this->db->where('id', $id);
 		$data = $this->db->update('m_roll');
+		if($data){
+			// CEK PTK
+			$qP = $this->db->query("SELECT*FROM m_roll_ptk WHERE t_cor='$t_cor' AND g_label='$g_label' AND width='$width'");
+			if($qP->num_rows() == 0){
+				$uPTK = "";
+				$sPTK = "";
+			}else{
+				$ptk = $qP->row()->ptk;
+				$uPTK = "AND (weight - seset) > '$ptk'";
+				$sPTK = "AND (weight - seset) <= '$ptk'";
+			}
+			// UTUH
+			$getWidth = $this->db->query("SELECT nm_ker,g_label,width,COUNT(width) as jml FROM m_roll
+			WHERE status_p='Open' AND t_cor='$t_cor' AND nm_ker='$nm_ker' AND g_label='$g_label' AND width='$width' $uPTK
+			GROUP BY nm_ker,width");
+			if($getWidth->num_rows() == 0){
+				$htmlUtuh ='-';
+			}else{
+				$htmlUtuh ='<button style="background:transparent;font-weight:bold;margin:0;padding:0;border:0" onclick="btnListRoll('."'".$t_cor."'".', '."'".$nm_ker."'".', '."'".$g_label."'".', '."'".round($width,2)."'".', '."'UTUH'".')">'.$getWidth->row()->jml.'</button>';
+			}
+			// SISA
+			$getWSisa = $this->db->query("SELECT nm_ker,g_label,width,COUNT(width) as jml FROM m_roll
+			WHERE status_p='Open' AND t_cor='$t_cor' AND nm_ker='$nm_ker' AND g_label='$g_label' AND width='$width' $sPTK
+			GROUP BY nm_ker,width");
+			if($getWSisa->num_rows() == 0 || $qP->num_rows() == 0){
+				$htmlSisa = '-';
+			}else{
+				$htmlSisa = '<button style="background:transparent;font-weight:bold;margin:0;padding:0;border:0" onclick="btnListRoll('."'".$t_cor."'".', '."'".$nm_ker."'".', '."'".$g_label."'".', '."'".round($width,2)."'".', '."'SISA'".')">'.$getWSisa->row()->jml.'</button>';
+			}
+		}
 
 		return [
 			'data' => $data,
+			'htmlUtuh' => $htmlUtuh,
+			'htmlSisa' => $htmlSisa,
 		];
 	}
 
