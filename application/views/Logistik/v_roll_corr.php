@@ -49,19 +49,44 @@
 						<div class="col-md-9"></div>
 					</div>
 					<div class="card-body row" style="padding:3px 6px;font-weight:bold">
+						<div class="col-md-1">QTY</div>
+						<div class="col-md-2">
+							<select id="list_qty" class="form-control select2" onchange="changePDF()">
+								<option value="ROLL">ROLL</option>
+								<option value="BERAT">BERAT</option>
+							</select>
+						</div>
+						<div class="col-md-9"></div>
+					</div>
+					<div class="card-body row" style="padding:3px 6px;font-weight:bold">
 						<div class="col-md-1">JENIS</div>
 						<div class="col-md-2">
 							<select id="list_nmker" class="form-control select2" onchange="changePDF()">
-								<option value="">SEMUA</option>
+								<option value="">PILIH</option>
 								<?php
-									$jenis = $this->db->query("SELECT*FROM trs_so_jenis ORDER BY jenis");
+									$jenis = $this->db->query("SELECT r.*, (CHAR_LENGTH(r.jenis) - CHAR_LENGTH(REPLACE(r.jenis, ',', '')) + 1) AS jml FROM trs_so_jenis r ORDER BY r.jenis");
 									$html1 = '';
 									foreach($jenis->result() as $j1){
-										$html1 .= '<option value="'.$j1->jenis.'">'.$j1->jenis.'</option>';
+										if($j1->jml > 1){
+											$txtJenis = str_replace("'", "", $j1->jenis);
+										}else{
+											$txtJenis = $j1->jenis;
+										}
+										$html1 .= '<option value="'.$j1->id.'">'.$txtJenis.'</option>';
 									}
 									echo $html1;
 								?>
 							</select>
+						</div>
+						<div class="col-md-9"></div>
+					</div>
+					<div class="card-body row" style="padding:0 6px 3px;font-weight:bold">
+						<div class="col-md-1">RANGE</div>
+						<div class="col-md-1" style="padding-top:3px">
+							<input type="number" id="list_range1" class="form-control" autocomplete="off" placeholder="opsional" onchange="changePDF()">
+						</div>
+						<div class="col-md-1" style="padding-top:3px">
+							<input type="number" id="list_range2" class="form-control" autocomplete="off" placeholder="opsional" onchange="changePDF()">
 						</div>
 						<div class="col-md-9" style="padding-top:3px">
 							<button type="button" class="btn btn-primary" onclick="cariListRoll()"><i class="fas fa-search"></i></button>
@@ -216,7 +241,7 @@
 					<div class="card-body row" style="padding:3px 6px;font-weight:bold">
 						<div class="col-md-1">JENIS. ROLL</div>
 						<div class="col-md-2">
-							<input type="text" id="c_jenis" class="form-control" placeholder="JENIS" autocomplete="off">
+							<input type="text" id="c_jenis" class="form-control" placeholder="JENIS" autocomplete="off" oninput="this.value=this.value.toUpperCase()">
 						</div>
 						<div class="col-md-9"></div>
 					</div>
@@ -397,7 +422,9 @@
 		tabel.ajax.reload(null, false);
 	}
 
+	let opsiO2 = ''
 	function pRoll(opsi){
+		opsiO2 = opsi
 		if(opsi == 'list'){
 			$("#list_nmker").trigger('change')
 			$(".card-list").show()
@@ -500,7 +527,10 @@
 		$(".sidebar-mini").css({"padding-right": "0"})
 		$(".list-list").html('')
 		let list_pilih = $("#list_pilih").val()
+		let list_qty = $("#list_qty").val()
 		let list_nmker = $("#list_nmker").val()
+		let list_range1 = $("#list_range1").val()
+		let list_range2 = $("#list_range2").val()
 		$.ajax({
 			url: '<?php echo base_url('Logistik/cariListRoll')?>',
 			type: "POST",
@@ -515,7 +545,7 @@
 				});
 			},
 			data: ({
-				list_pilih, list_nmker, opsi: 'html'
+				list_pilih, list_qty, list_nmker, list_range1, list_range2, opsi: 'html'
 			}),
 			success: function(json){
 				data = JSON.parse(json)
@@ -531,7 +561,10 @@
 	{
 		$(".list-pdf").html('')
 		let list_pilih = $("#list_pilih").val()
+		let list_qty = $("#list_qty").val()
 		let list_nmker = $("#list_nmker").val()
+		let list_range1 = $("#list_range1").val()
+		let list_range2 = $("#list_range2").val()
 		$.ajax({
 			url: '<?php echo base_url('Logistik/changePDF')?>',
 			type: "POST",
@@ -546,7 +579,7 @@
 				});
 			},
 			data: ({
-				list_pilih, list_nmker
+				list_pilih, list_qty, list_nmker, list_range1, list_range2
 			}),
 			success: function(json){
 				data = JSON.parse(json)
@@ -612,7 +645,15 @@
 		})
 	}
 
+	let xHt_cor = ''
+	let xHnm_ker = ''
+	let xHg_label = ''
+	let xHwidth = ''
 	function btnListRoll(t_cor, nm_ker, g_label, width, opsi){
+		xHt_cor = t_cor
+		xHnm_ker = nm_ker
+		xHg_label = g_label
+		xHwidth = width
 		$(".jdl").html(`RINCIAN ROLL : ${nm_ker}${g_label} / ${width} ( ${opsi} )`)
 		$("#modal-rinc-plan").html(`. . .`)
 		$("#modalRincRoll").modal("show")
@@ -720,21 +761,24 @@
 				});
 			},
 			data: ({
-				id, corcab
+				id, corcab, pilihan, xHt_cor, xHnm_ker, xHg_label, xHwidth
 			}),
 			success: function(json){
 				data = JSON.parse(json)
 				if(pilihan == 'ADD'){
 					toastr.success(`<b>BERHASIL!</b>`)
 					addCari(opsi)
-				}else if(pilihan == 'CARI'){
+				}else if(pilihan == 'CARI' || opsiO2 == 'cari'){
 					toastr.success(`<b>BERHASIL!</b>`)
 					rollCari()
 				}else{
 					$(".jdl").html(``)
 					$("#modal-rinc-plan").html(``)
 					$("#modalRincRoll").modal("hide")
-					cariListRoll()
+					toastr.success(`<b>BERHASIL!</b>`)
+					$(".uu-"+xHt_cor+xHnm_ker+xHg_label+xHwidth).html(data.htmlUtuh)
+					$(".ss-"+xHt_cor+xHnm_ker+xHg_label+xHwidth).html(data.htmlSisa)
+					swal.close()
 				}
 			}
 		})
