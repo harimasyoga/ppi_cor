@@ -12114,6 +12114,7 @@ class Logistik extends CI_Controller
 			UNION
 			SELECT c.id_pelanggan,c.nm_pelanggan,c.attn FROM m_gudang_v3 g
 			INNER JOIN m_pelanggan c ON g.id_pelanggan=c.id_pelanggan
+			-- WHERE 
 			GROUP BY c.id_pelanggan");
 		}
 
@@ -12214,7 +12215,7 @@ class Logistik extends CI_Controller
 						}else{
 							$pProduk = $this->db->query("SELECT g.id_pelanggan,i.kategori,i.ukuran,i.ukuran_sheet,i.nm_produk,i.id_produk,i.berat_bersih,i.kualitas,i.flute FROM m_gudang_v3 g
 							INNER JOIN m_produk i ON g.id_produk=i.id_produk AND g.id_pelanggan=i.no_customer
-							WHERE g.id_pelanggan='$p1->id_pelanggan'
+							WHERE g.id_pelanggan='$p1->id_pelanggan' AND g.stat_s='On'
 							GROUP BY g.id_pelanggan,g.id_produk
 							ORDER BY i.kategori,i.nm_produk");
 						}
@@ -12230,7 +12231,7 @@ class Logistik extends CI_Controller
 						(strlen($g->nm_produk) >= 35) ? $dv2 = '</div>' : $dv2 = '';
 
 						// AMBIL STOK GUDANG INPUTAN TERAKHIR
-						$inpStok = $this->db->query("SELECT*FROM m_gudang_v3 g WHERE g.id_pelanggan='$g->id_pelanggan' AND g.id_produk='$g->id_produk' ORDER BY tgl DESC, id DESC LIMIT 1");
+						$inpStok = $this->db->query("SELECT*FROM m_gudang_v3 g WHERE g.id_pelanggan='$g->id_pelanggan' AND g.id_produk='$g->id_produk' AND g.stat_s='On' ORDER BY tgl DESC, id DESC LIMIT 1");
 						if($inpStok->num_rows() != 0){
 							$infoSTOK = '<button type="button" class="btn btn-sm" style="padding:0" onclick="listPO('."'".$g->id_pelanggan."'".', '."'".$g->id_produk."'".', '."''".', '."'".$tXtO."'".')"><i class="fas fa-info-circle" style="color:#dc3545"></i></button> ';
 							$btnAksi = '';

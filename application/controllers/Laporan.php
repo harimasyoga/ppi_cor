@@ -174,7 +174,7 @@ class Laporan extends CI_Controller
 	{
 		$id_sales = $this->session->userdata('id_sales');
 		($id_sales == '' || $id_sales == null) ? $wIdSls = "" : $wIdSls = "AND s.id_sales='$id_sales'";
-		// ($id_sales == '' || $id_sales == null) ? $wIdSls = "AND s.id_sales='14'" : $wIdSls = "AND s.id_sales='$id_sales'";
+		// ($id_sales == '' || $id_sales == null) ? $wIdSls = "AND s.id_sales='13'" : $wIdSls = "AND s.id_sales='$id_sales'";
 		$html = '';
 
 		$sales = $this->db->query("SELECT s.nm_sales,s.id_sales FROM trs_po p
@@ -260,10 +260,10 @@ class Laporan extends CI_Controller
 					$qq1 = $this->db->query("SELECT SUM(g.stok_akhir) AS stok_akhir FROM m_gudang_v3 g
 					INNER JOIN m_pelanggan c ON g.id_pelanggan=c.id_pelanggan
 					INNER JOIN (
-						SELECT id_produk, id_pelanggan, MAX(tgl) AS max_tgl, MAX(id) AS max_id FROM m_gudang_v3
+						SELECT id_produk, id_pelanggan, MAX(tgl) AS max_tgl, MAX(id) AS max_id FROM m_gudang_v3 WHERE stat_s='On'
 						GROUP BY id_produk
 					) sub ON g.id_produk=sub.id_produk AND g.id_pelanggan=sub.id_pelanggan AND g.tgl=sub.max_tgl AND g.id=sub.max_id
-					WHERE c.id_sales='$s->id_sales'
+					WHERE c.id_sales='$s->id_sales' AND g.stat_s='On'
 					GROUP BY c.id_sales");
 					if($qq1->num_rows() == 0){
 						$sStok = '-';
@@ -278,13 +278,13 @@ class Laporan extends CI_Controller
 					INNER JOIN m_pelanggan c ON g.id_pelanggan=c.id_pelanggan
 					INNER JOIN (
 						SELECT a.id_produk, a.id_pelanggan, i.berat_bersih, MAX(a.tgl) AS max_tgl, MAX(a.id) AS max_id FROM m_gudang_v3 a
-						INNER JOIN m_produk i ON a.id_produk=i.id_produk GROUP BY id_produk
+						INNER JOIN m_produk i ON a.id_produk=i.id_produk WHERE a.stat_s='On' GROUP BY id_produk
 					) sub ON g.id_produk=sub.id_produk AND g.id_pelanggan=sub.id_pelanggan AND g.tgl=sub.max_tgl AND g.id=sub.max_id
-					WHERE c.id_sales='$s->id_sales' AND g.stok_akhir!='0'
+					WHERE c.id_sales='$s->id_sales' AND g.stok_akhir!='0' AND g.stat_s='On'
 					GROUP BY c.id_sales,g.id_pelanggan,g.id_produk");
 					$sBStok = 0;
 					foreach($qq90->result() as $b24){
-						$sBStok += $b24->stok_akhir * $b24->berat_bersih;
+						$sBStok += round($b24->stok_akhir * $b24->berat_bersih);
 					}
 					$allSTOKBB += $sBStok;
 
@@ -394,9 +394,9 @@ class Laporan extends CI_Controller
 							// CEK STOK GUDANG PER CUSTOMER
 							$qq2 = $this->db->query("SELECT SUM(g.stok_akhir) AS stok_akhir FROM m_gudang_v3 g
 							INNER JOIN (
-								SELECT id_produk, id_pelanggan, MAX(tgl) AS max_tgl, MAX(id) AS max_id FROM m_gudang_v3 GROUP BY id_produk
+								SELECT id_produk, id_pelanggan, MAX(tgl) AS max_tgl, MAX(id) AS max_id FROM m_gudang_v3 WHERE stat_s='On' GROUP BY id_produk
 							) sub ON g.id_produk=sub.id_produk AND g.id_pelanggan=sub.id_pelanggan AND g.tgl=sub.max_tgl AND g.id=sub.max_id
-							WHERE g.id_pelanggan='$r->id_pelanggan'
+							WHERE g.id_pelanggan='$r->id_pelanggan' AND g.stat_s='On'
 							GROUP BY g.id_pelanggan");
 							($qq2->num_rows() == 0) ? $cStok = '-' : $cStok = number_format($qq2->row()->stok_akhir,0,',','.');
 
@@ -404,13 +404,13 @@ class Laporan extends CI_Controller
 							$qq89 = $this->db->query("SELECT SUM(g.stok_akhir) AS stok_akhir,sub.berat_bersih FROM m_gudang_v3 g
 							INNER JOIN (
 								SELECT a.id_produk, a.id_pelanggan, i.berat_bersih, MAX(a.tgl) AS max_tgl, MAX(a.id) AS max_id FROM m_gudang_v3 a
-								INNER JOIN m_produk i ON a.id_produk=i.id_produk GROUP BY id_produk
+								INNER JOIN m_produk i ON a.id_produk=i.id_produk WHERE a.stat_s='On' GROUP BY id_produk
 							) sub ON g.id_produk=sub.id_produk AND g.id_pelanggan=sub.id_pelanggan AND g.tgl=sub.max_tgl AND g.id=sub.max_id
-							WHERE g.id_pelanggan='$r->id_pelanggan' AND g.stok_akhir!='0'
+							WHERE g.id_pelanggan='$r->id_pelanggan' AND g.stok_akhir!='0' AND g.stat_s='On'
 							GROUP BY g.id_pelanggan,g.id_produk");
 							$cBStok = 0;
 							foreach($qq89->result() as $b1){
-								$cBStok += $b1->stok_akhir * $b1->berat_bersih;
+								$cBStok += round($b1->stok_akhir * $b1->berat_bersih);
 							}
 
 							// CEK CUSTOMER COUNT 7 HARI
@@ -544,7 +544,7 @@ class Laporan extends CI_Controller
 									($sumItem > 0) ? $pSOSSysI = round(($sumItemUnp / $sumItem) * 100,2) : $pSOSSysI = 0;
 
 									// CEK STOK GUDANG PER ITEM
-									$qq3 = $this->db->query("SELECT*FROM m_gudang_v3 g WHERE g.id_pelanggan='$p->id_pelanggan' AND g.id_produk='$p->id_produk' ORDER BY tgl DESC, id DESC LIMIT 1");
+									$qq3 = $this->db->query("SELECT*FROM m_gudang_v3 g WHERE g.id_pelanggan='$p->id_pelanggan' AND g.id_produk='$p->id_produk' AND g.stat_s='On' ORDER BY g.tgl DESC, g.id DESC LIMIT 1");
 									($qq3->num_rows() == 0) ? $iStok = '-' : $iStok = number_format($qq3->row('stok_akhir'),0,',','.');
 									($qq3->num_rows() == 0) ? $bStok = '-' : $bStok = number_format($qq3->row('stok_akhir') * $p->berat_bersih,0,',','.');
 
@@ -733,7 +733,7 @@ class Laporan extends CI_Controller
 
 			$gudang = $this->db->query("SELECT*FROM m_gudang_v3 g
 			INNER JOIN m_produk p ON g.id_produk=p.id_produk AND g.id_pelanggan=p.no_customer
-			WHERE g.id_pelanggan='$id_pelanggan'
+			WHERE g.id_pelanggan='$id_pelanggan' AND g.stat_s='On'
 			GROUP BY g.id_pelanggan,g.id_produk
 			ORDER BY p.kategori,p.nm_produk");
 
@@ -748,7 +748,7 @@ class Laporan extends CI_Controller
 				(strlen($r->nm_produk) >= 35) ? $dv2 = '</div>' : $dv2 = '';
 
 				// CEK GUDANG
-				$qq = $this->db->query("SELECT*FROM m_gudang_v3 g WHERE g.id_pelanggan='$r->id_pelanggan' AND g.id_produk='$r->id_produk' ORDER BY tgl DESC, id DESC LIMIT 1");
+				$qq = $this->db->query("SELECT*FROM m_gudang_v3 g WHERE g.id_pelanggan='$r->id_pelanggan' AND g.id_produk='$r->id_produk' AND g.stat_s='On' ORDER BY g.tgl DESC, g.id DESC LIMIT 1");
 				if($qq->num_rows() != 0){
 					$vTgl = $this->m_fungsi->tglIndSkt($qq->row('tgl'));
 					$vSa = ($qq->row('stok_awal') == 0) ? 0 : number_format($qq->row('stok_awal'),0,',','.');

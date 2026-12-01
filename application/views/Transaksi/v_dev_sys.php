@@ -354,15 +354,18 @@
 		loadRealCalender('')
 	});
 
-	function planDSS(id_dev){
-		$("#modal-plan").html(`. . .`)
+	function planDSS(id_dev, i){
 		$("#modalPlanDss").modal("show")
-		let tgl = $("#r_tgl").val()
+		let halaman = ($("#h_txt"+i).val() == undefined) ? '' : $("#h_txt"+i).val();
+		let limit = ($("#q_txt"+i).val() == undefined) ? '' : $("#q_txt"+i).val();
+		let ke_hal = ($("#ke_hal").val() == undefined) ? '' : $("#ke_hal").val();
+		(halaman == '') ? $("#modal-plan").html(`. . .`) : $(".list-gdg").html('...');
+		let tgl = $("#r_tgl").val();
 		let tahun = $("#tahun").val()
 		let bulan = $("#bulan").val()
 		$.ajax({
 			url: '<?php echo base_url('Transaksi/planDSS') ?>',
-			data: ({ tgl, tahun, bulan, id_dev }),
+			data: ({ tgl, tahun, bulan, id_dev, halaman, limit, ke_hal }),
 			type: "POST",
 			success: function(res) {
 				data = JSON.parse(res)
