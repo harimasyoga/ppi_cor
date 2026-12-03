@@ -3782,9 +3782,8 @@ class M_transaksi extends CI_Model
 			// CEK QTY
 			$cekGDTuan = $this->db->query("SELECT t.* FROM m_gudang_tuan t
 			INNER JOIN trs_dev_sys s ON t.id_dev=s.id_dev
-			WHERE s.eta BETWEEN '$dNow' AND '9999-01-01'
-			GROUP BY t.id_dev,t.id_pelanggan,t.id_produk
-			ORDER BY s.eta");
+			WHERE s.eta BETWEEN '$dNow' AND '9999-01-01' AND t.id_mnl='$produk->id_mnl'
+			GROUP BY t.id_dev,t.id_pelanggan,t.id_produk");
 			if($cekGDTuan->num_rows() != 0){
 				$qtyA = 0;
 				foreach($cekGDTuan->result() as $r){
@@ -3807,11 +3806,11 @@ class M_transaksi extends CI_Model
 				'created_by' => $this->username,
 			];
 
-			// JIKA STOK GUDANG KOSONG
-			if($cekGudang->num_rows() == 0 || ($tambahQTY <= $cekGlobal->stok_akhir)){
+			// INSERT
+			if($tambahQTY <= $cekGlobal->stok_akhir){
 				$tuan = $this->db->insert("m_gudang_tuan", $tuan);
 				if($tuan){
-					($cekGudang->row()->tgl >= $sys->eta) ? $tgLL = $cekGudang->row()->tgl : $tgLL = $sys->eta;
+					($cekGudang != null && ($cekGudang->row()->tgl >= $sys->eta)) ? $tgLL = $cekGudang->row()->tgl : $tgLL = $sys->eta;
 					$gdgd = [
 						'id_pelanggan' => $sys->id_pelanggan,
 						'id_produk' => $sys->id_produk,

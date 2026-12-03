@@ -549,9 +549,9 @@
 					$("#h_tgl").val(tgl)
 					$("#r_tgl").val(tgl)
 					loadCalender('edit')
-					// if(urlAuth == 'Admin' || urlAuth == 'PPIC'){
-					// 	loadRoutingPriority()
-					// }
+					if(urlAuth == 'Admin' || urlAuth == 'PPIC'){
+						loadRoutingPriority()
+					}
 					location.href = '#jadwal';
 				}
 				if(opsi == 'kirim'){
@@ -1011,10 +1011,9 @@
 	}
 
 	function btnStokDev(id_dev){
-		// let id_dev = $("#id_dev").val()
+		$(".btnbtn-ddvv").prop('disabled', true)
+		let tgl = $("#r_tgl").val()
 		let t_qty = $("#t_qty").val()
-		console.log("id_dev : ", id_dev)
-		console.log("t_qty : ", t_qty)
 		$.ajax({
 			url: '<?php echo base_url('Transaksi/btnStokDev')?>',
 			type: "POST",
@@ -1022,6 +1021,15 @@
 			success: function(res){
 				data = JSON.parse(res)
 				console.log(data)
+				if(data.data){
+					toastr.success(`<b>${data.msg}</b>`)
+					$("#modalPlanDss").modal("hide")
+					ccDevSys(tgl, 'jadwal')
+				}else{
+					toastr.error(`<b>${data.msg}</b>`)
+					swal.close()
+					$(".btnbtn-ddvv").prop('disabled', false)
+				}
 			}
 		})
 	}

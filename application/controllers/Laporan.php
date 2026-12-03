@@ -170,6 +170,17 @@ class Laporan extends CI_Controller
 		]);
 	}
 
+	function lapOSGenStok()
+	{
+		$html = '';
+
+		
+
+		echo json_encode(array(
+			'html' => $html,
+		));
+	}
+
 	function lapOSperSales()
 	{
 		$id_sales = $this->session->userdata('id_sales');
