@@ -549,9 +549,9 @@
 					$("#h_tgl").val(tgl)
 					$("#r_tgl").val(tgl)
 					loadCalender('edit')
-					if(urlAuth == 'Admin' || urlAuth == 'PPIC'){
-						loadRoutingPriority()
-					}
+					// if(urlAuth == 'Admin' || urlAuth == 'PPIC'){
+					// 	loadRoutingPriority()
+					// }
 					location.href = '#jadwal';
 				}
 				if(opsi == 'kirim'){
@@ -1006,6 +1006,22 @@
 					toastr.error(`<b>ADA KESALAHAN!</b>`)
 					swal.close()
 				}
+			}
+		})
+	}
+
+	function btnStokDev(id_dev){
+		// let id_dev = $("#id_dev").val()
+		let t_qty = $("#t_qty").val()
+		console.log("id_dev : ", id_dev)
+		console.log("t_qty : ", t_qty)
+		$.ajax({
+			url: '<?php echo base_url('Transaksi/btnStokDev')?>',
+			type: "POST",
+			data: ({ id_dev, t_qty }),
+			success: function(res){
+				data = JSON.parse(res)
+				console.log(data)
 			}
 		})
 	}

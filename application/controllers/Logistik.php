@@ -12114,7 +12114,7 @@ class Logistik extends CI_Controller
 			UNION
 			SELECT c.id_pelanggan,c.nm_pelanggan,c.attn FROM m_gudang_v3 g
 			INNER JOIN m_pelanggan c ON g.id_pelanggan=c.id_pelanggan
-			-- WHERE 
+			WHERE g.stat_s='On'
 			GROUP BY c.id_pelanggan");
 		}
 
