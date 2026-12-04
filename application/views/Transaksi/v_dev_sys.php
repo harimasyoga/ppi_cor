@@ -49,22 +49,6 @@
 	
 	<section class="content">
 		<div class="container-fluid">
-			<!-- <div class="card">
-				<div class="card-header" style="font-family:Cambria;">
-					<h3 class="card-title" style="color:#4e73df;"><b>DELIVERY SYSTEM</b></h3>
-					<div class="card-tools">
-						<button type="button" class="btn btn-tool" data-card-widget="collapse" data-toggle="tooltip" title="Collapse"><i class="fas fa-minus"></i></button>
-					</div>
-				</div>
-				<div class="card-body">
-					<div class="card-body row" style="padding:12px 0 6px">
-						<div class="col-md-12">
-							<div class="tab_dev"></div>
-							<div style="display:none" id="tampil-data"></div>
-						</div>
-					</div>
-				</div>
-			</div> -->
 
 			<div class="row">
 				<div class="col-md-6">
@@ -1020,7 +1004,6 @@
 			data: ({ id_dev, t_qty }),
 			success: function(res){
 				data = JSON.parse(res)
-				console.log(data)
 				if(data.data){
 					toastr.success(`<b>${data.msg}</b>`)
 					$("#modalPlanDss").modal("hide")

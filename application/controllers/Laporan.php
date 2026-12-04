@@ -173,8 +173,145 @@ class Laporan extends CI_Controller
 	function lapOSGenStok()
 	{
 		$html = '';
-
 		
+		$id_sales = $this->session->userdata('id_sales');
+		$getSls = $this->db->query("SELECT c.id_sales FROM m_produk r
+		INNER JOIN m_produk_mnl l ON r.id_mnl=l.id_mnl
+		INNER JOIN m_pelanggan c ON r.no_customer=c.id_pelanggan
+		GROUP BY c.id_sales");
+		if($getSls->num_rows() == 0){
+			($id_sales == '' || $id_sales == null) ? $wIdSls = "" : $wIdSls = "AND s.id_sales='$id_sales'";
+		}else{
+			$wINsls = '';
+			$wINsls .= "AND s.id_sales IN (";
+				$wSS = 0;
+				foreach($getSls->result() as $s11){
+					$wSS++;
+					$wINsls .= "'$s11->id_sales'";
+					if($wSS != $getSls->num_rows()){
+						$wINsls .= ', ';
+					}
+				}
+			$wINsls .= ")";
+			($id_sales == '' || $id_sales == null) ? $wIdSls = $wINsls : $wIdSls = "AND s.id_sales='$id_sales'";
+		}
+
+		$sales = $this->db->query("SELECT s.nm_sales,s.id_sales FROM trs_po p
+		INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+		INNER JOIN m_sales s ON c.id_sales=s.id_sales
+		WHERE p.status='Approve' AND p.status_kiriman='Open' $wIdSls
+		GROUP BY s.nm_sales,s.id_sales
+		UNION
+		SELECT s.nm_sales,s.id_sales FROM trs_po p
+		INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+		INNER JOIN m_sales s ON c.id_sales=s.id_sales
+		WHERE p.status='Close' AND DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) IN ('-1', '-2', '-3', '-4', '-5', '-6', '-7', '-8', '-9', '-10', '-11', '-12', '-13', '-14') $wIdSls
+		GROUP BY s.nm_sales,s.id_sales");
+
+		if($sales->num_rows() != 0){
+			$html .= '<table style="color:#000;border-collapse: collapse">';
+				$html .= '<tr>
+					<td style="background:#ccc;padding:5px;border:1px solid #aaa;font-weight:bold" colspan="5">SALES / ITEM</td>
+					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">STOK <span style="font-size:13px;font-style:italic">(pcs)</span></td>
+					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">STOK <span style="font-size:13px;font-style:italic">(kg)</span></td>
+					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">OS <span style="font-size:13px;font-style:italic">(pcs)</span></td>
+					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">OS <span style="font-size:13px;font-style:italic">(kg)</span></td>
+					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">OS Unplanned <span style="font-size:13px;font-style:italic">(pcs)</span></td>
+					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">OS Unplanned <span style="font-size:13px;font-style:italic">(kg)</span></td>
+					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">Unplanned <span style="font-size:13px;font-style:italic">(%)</span></td>
+				</tr>';
+				
+				foreach($sales->result() as $s){
+
+					$xIDSLS = $s->id_sales * 1000;
+					$html .= '<tr class="tr0">
+						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px" colspan="5">
+							<input type="hidden" id="ts1" value="">
+							<button class="btn btn-xs ab1 b1-'.$xIDSLS.' btn-success" style="padding:1px 5px" onclick="btnPiuSales('."'".$xIDSLS."'".')">
+								<i style="font-size:8px" class="fas af1 f1-'.$xIDSLS.' fa-plus"></i>
+							</button>&nbsp
+							'.$s->nm_sales.'
+						</td>
+						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right"></td>
+						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right"></td>
+						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right"></td>
+						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right"></td>
+						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right"></td>
+						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right"></td>
+						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:center"></td>
+					</tr>';
+
+					// TAMPIL DATA PER ITEM
+					$produk = $this->db->query("SELECT s.id_sales,p.id_pelanggan,l.* FROM trs_po p
+					INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
+					INNER JOIN m_produk i ON d.id_produk=i.id_produk
+					INNER JOIN m_produk_mnl l ON i.id_mnl=l.id_mnl
+					INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+					INNER JOIN m_sales s ON c.id_sales=s.id_sales
+					WHERE p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$s->id_sales'
+					GROUP BY l.kat_mnl,l.nm_produk_mnl,l.uk_box_mnl,l.uk_sheet_mnl,l.flute_mnl,l.id_mnl
+					UNION
+					SELECT s.id_sales,p.id_pelanggan,l.* FROM trs_po p
+					INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
+					INNER JOIN m_produk i ON d.id_produk=i.id_produk
+					INNER JOIN m_produk_mnl l ON i.id_mnl=l.id_mnl
+					INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+					INNER JOIN m_sales s ON c.id_sales=s.id_sales
+					WHERE p.status='Close' AND c.id_sales='$s->id_sales' AND DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) IN ('-1', '-2', '-3', '-4', '-5', '-6', '-7', '-8', '-9', '-10', '-11', '-12', '-13', '-14')
+					GROUP BY l.kat_mnl,l.nm_produk_mnl,l.uk_box_mnl,l.uk_sheet_mnl,l.flute_mnl,l.id_mnl");
+
+					if($produk->num_rows() != 0){
+						// TITLE
+						$html .= '<tr class="tr1 t'.$xIDSLS.'" style="display:none">
+							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px" colspan="3">ITEM</td>
+							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">UKURAN</td>
+							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px 15px">F</td>
+							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">STOK <span style="font-size:13px;font-style:italic">(pcs)</span></td>
+							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">STOK <span style="font-size:13px;font-style:italic">(kg)</span></td>
+							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">OS <span style="font-size:13px;font-style:italic">(pcs)</span></td>
+							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">OS <span style="font-size:13px;font-style:italic">(kg)</span></td>
+							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">OS Unplaned <span style="font-size:13px;font-style:italic">(pcs)</span></td>
+							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">OS Unplaned <span style="font-size:13px;font-style:italic">(kg)</span></td>
+							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">Unplanned <span style="font-size:13px;font-style:italic">(%)</span></td>
+						</tr>';
+
+						foreach($produk->result() as $p){
+
+							(strlen($p->nm_produk_mnl) >= 35) ? $dv1 = '<div style="width:300px;white-space:normal">' : $dv1 = '';
+							(strlen($p->nm_produk_mnl) >= 35) ? $dv2 = '</div>' : $dv2 = '';
+							($p->kat_mnl == 'K_BOX') ? $ukuran = $p->uk_box_mnl : $ukuran = $p->uk_sheet_mnl;
+							($p->kat_mnl == 'K_BOX') ? $txtKET = '' : $txtKET = '[SHEET] ';
+							$html .= '<tr class="tr1 t'.$xIDSLS.'" style="vertical-align:top;display:none">
+								<td style="border:1px solid #aaa;padding:5px 5px 5px 15px" colspan="3">
+									<input type="hidden" id="ts2" value="">
+									<div style="display:flex">
+										<div style="padding-right:5px">
+											<button class="btn btn-xs ab2 b2-'.$p->id_mnl.' btn-info" style="padding:1px 5px" onclick="btnPiuCustomer('."'".$p->id_mnl."'".')">
+												<i style="font-size:8px" class="fas af2 f2-'.$p->id_mnl.' fa-plus"></i>
+											</button>
+										</div>
+										'.$dv1.$txtKET.$p->nm_produk_mnl.$dv2.'
+									</div>
+								</td>
+								<td style="border:1px solid #aaa;padding:5px;text-align:center">'.strtolower($ukuran).'</td>
+								<td style="border:1px solid #aaa;padding:5px;text-align:center">'.$p->flute_mnl.'</td>
+								<td style="border:1px solid #aaa;padding:5px;text-align:right"></td>
+								<td style="border:1px solid #aaa;padding:5px;text-align:right"></td>
+								<td style="border:1px solid #aaa;padding:5px;text-align:right"></td>
+								<td style="border:1px solid #aaa;padding:5px;text-align:right"></td>
+								<td style="border:1px solid #aaa;padding:5px;text-align:right"></td>
+								<td style="border:1px solid #aaa;padding:5px;text-align:right"></td>
+								<td style="border:1px solid #aaa;padding:5px;text-align:center"></td>
+							</tr>';
+
+							
+						}
+					}
+
+				}
+
+			$html .= '</table>';
+		}
 
 		echo json_encode(array(
 			'html' => $html,

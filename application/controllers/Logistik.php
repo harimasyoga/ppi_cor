@@ -6986,49 +6986,61 @@ class Logistik extends CI_Controller
 				}
 				// KETERANGAN
 				if($r->ket_bc != ""){
+					(strlen($r->ket_bc) >= 40) ? $kb1 = '<div style="width:300px;white-space:normal">' : $kb1 = '';
+					(strlen($r->ket_bc) >= 40) ? $kb2 = '</div>' : $kb2 = '';
 					$ket_bc = '<tr style="background-color: transparent !important">
 						<td style="padding:0;border:none" colspan="2"></td>
-						<td style="padding:0;border:none;font-style:italic">'.$r->ket_bc.'</td>
+						<td style="padding:0;border:none;font-style:italic">'.$kb1.$r->ket_bc.$kb2.'</td>
 					</tr>';
 				}else{
 					$ket_bc = '';
 				}
 				if($r->ket_faktur != ""){
+					(strlen($r->ket_faktur) >= 40) ? $kf1 = '<div style="width:300px;white-space:normal">' : $kf1 = '';
+					(strlen($r->ket_faktur) >= 40) ? $kf2 = '</div>' : $kf2 = '';
 					$ket_faktur = '<tr style="background-color: transparent !important">
 						<td style="padding:0;border:none" colspan="2"></td>
-						<td style="padding:0;border:none;font-style:italic">'.$r->ket_faktur.'</td>
+						<td style="padding:0;border:none;font-style:italic">'.$kf1.$r->ket_faktur.$kf2.'</td>
 					</tr>';
 				}else{
 					$ket_faktur = '';
 				}
 				if($r->ket_resi != ""){
+					(strlen($r->ket_resi) >= 40) ? $kr1 = '<div style="width:300px;white-space:normal">' : $kr1 = '';
+					(strlen($r->ket_resi) >= 40) ? $kr2 = '</div>' : $kr2 = '';
 					$ket_resi = '<tr style="background-color: transparent !important">
 						<td style="padding:0;border:none" colspan="2"></td>
-						<td style="padding:0;border:none;font-style:italic">'.$r->ket_resi.'</td>
+						<td style="padding:0;border:none;font-style:italic">'.$kr1.$r->ket_resi.$kr2.'</td>
 					</tr>';
 				}else{
 					$ket_resi = '';
 				}
 				if($r->ket_inv_terima != ""){
+					(strlen($r->ket_inv_terima) >= 40) ? $kit1 = '<div style="width:300px;white-space:normal">' : $kit1 = '';
+					(strlen($r->ket_inv_terima) >= 40) ? $kit2 = '</div>' : $kit2 = '';
 					$ket_inv_terima = '<tr style="background-color: transparent !important">
 						<td style="padding:0;border:none" colspan="2"></td>
-						<td style="padding:0;border:none;font-style:italic">'.$r->ket_inv_terima.'</td>
+						<td style="padding:0;border:none;font-style:italic">'.$kit1.$r->ket_inv_terima.$kit2.'</td>
 					</tr>';
 				}else{
 					$ket_inv_terima = '';
 				}
 				if($r->ket_mutasi != ""){
+					(strlen($r->ket_mutasi) >= 40) ? $kmt1 = '<div style="width:300px;white-space:normal">' : $kmt1 = '';
+					(strlen($r->ket_mutasi) >= 40) ? $kmt2 = '</div>' : $kmt2 = '';
 					$ket_mutasi = '<tr style="background-color: transparent !important">
 						<td style="padding:0;border:none" colspan="2"></td>
-						<td style="padding:0;border:none;font-style:italic">'.$r->ket_mutasi.'</td>
+						<td style="padding:0;border:none;font-style:italic">'.$kmt1.$r->ket_mutasi.$kmt2.'</td>
 					</tr>';
 				}else{
 					$ket_mutasi = '';
 				}
 				if($r->ket_sj_balik != ""){
+					(strlen($r->ket_sj_balik) >= 40) ? $ksb1 = '<div style="width:300px;white-space:normal">' : $ksb1 = '';
+					(strlen($r->ket_sj_balik) >= 40) ? $ksb2 = '</div>' : $ksb2 = '';
 					$ket_sj_balik = '<tr style="background-color: transparent !important">
 						<td style="padding:0;border:none" colspan="2"></td>
-						<td style="padding:0;border:none;font-style:italic">'.$r->ket_sj_balik.'</td>
+						<td style="padding:0;border:none;font-style:italic">'.$ksb1.$r->ket_sj_balik.$ksb2.'</td>
 					</tr>';
 				}else{
 					$ket_sj_balik = '';
@@ -11314,24 +11326,28 @@ class Logistik extends CI_Controller
 			// TAMPILKAN DULU LABEL
 			$totalHarga = 0;
 			foreach($sqlLabel->result() as $label){
-				$ukuran = str_replace("X","x",$label->g_label);
+				$penguranganQTY = $label->qty - $label->retur_qty;
 				$total_harga = round(($label->qty - $label->retur_qty) * $label->harga);
-				$hc = explode(".", $label->harga);
-				if($hc[1] == '00' || $hc[1] == 00){
-					$priceHarga = number_format($label->harga, 0, ",", ".");
-				}else{
-					$priceHarga = number_format($label->harga, 2, ",", ".");
+				// JIKA 0 TIDAK DI TAMPILKAN
+				if(($sqlLabel->num_rows() == 1 && ($penguranganQTY != 0 || $penguranganQTY == 0)) || ($sqlLabel->num_rows() > 1 && $penguranganQTY != 0)){
+					$ukuran = str_replace("X","x",$label->g_label);
+					$hc = explode(".", $label->harga);
+					if($hc[1] == '00' || $hc[1] == 00){
+						$priceHarga = number_format($label->harga, 0, ",", ".");
+					}else{
+						$priceHarga = number_format($label->harga, 2, ",", ".");
+					}
+					$fFlute = $this->db->query("SELECT r.flute FROM m_produk r WHERE r.id_produk='$label->id_produk_simcorr'")->row();
+					$html .= '<tr>
+						<td style="padding:5px 0">'.$label->nm_ker.'&nbsp;'.$ukuran.'&nbsp;'.$this->m_fungsi->kualitas($label->kualitas, $fFlute->flute).'</td>
+						<td style="padding:5px 0;text-align:center"> PCS</td>
+						<td style="padding:5px 0;text-align:right">'.number_format(($penguranganQTY), 0, ",", ".").'</td>
+						<td style="padding:5px 0 0 15px;text-align:right">Rp</td>
+						<td style="padding:5px 0;text-align:right">'.$priceHarga.'</td>
+						<td style="padding:5px 0 0 15px;text-align:right">Rp</td>
+						<td style="padding:5px 0;text-align:right">'.number_format($total_harga, 0, ",", ".") .'</td>
+					</tr>';
 				}
-				$fFlute = $this->db->query("SELECT r.flute FROM m_produk r WHERE r.id_produk='$label->id_produk_simcorr'")->row();
-				$html .= '<tr>
-					<td style="padding:5px 0">'.$label->nm_ker.'&nbsp;'.$ukuran.'&nbsp;'.$this->m_fungsi->kualitas($label->kualitas, $fFlute->flute).'</td>
-					<td style="padding:5px 0;text-align:center"> PCS</td>
-					<td style="padding:5px 0;text-align:right">'.number_format(($label->qty-$label->retur_qty), 0, ",", ".").'</td>
-					<td style="padding:5px 0 0 15px;text-align:right">Rp</td>
-					<td style="padding:5px 0;text-align:right">'.$priceHarga.'</td>
-					<td style="padding:5px 0 0 15px;text-align:right">Rp</td>
-					<td style="padding:5px 0;text-align:right">'.number_format($total_harga, 0, ",", ".") .'</td>
-				</tr>';
 				$totalHarga += $total_harga;
 			}
 		}
@@ -11398,8 +11414,9 @@ class Logistik extends CI_Controller
 			$pRP = '5px 0 0 15px';
 		}
 
+		$terbilang2 = ($terbilang == 0) ? '-' : $this->m_fungsi->terbilang($terbilang);
 		$html .= '<tr style="vertical-align:top">
-			<td style="border:1px solid #000;border-width:2px 0;font-weight:bold;padding:5px 0;line-height:1.8;text-transform:uppercase'.$pT.'" colspan="3" rowspan="'.$rowspan.'">Terbilang :<br/><b><i>'.$this->m_fungsi->terbilang($terbilang).'</i></b></td>
+			<td style="border:1px solid #000;border-width:2px 0;font-weight:bold;padding:5px 0;line-height:1.8;text-transform:uppercase'.$pT.'" colspan="3" rowspan="'.$rowspan.'">Terbilang :<br/><b><i>'.$terbilang2.'</i></b></td>
 			<td style="border-top:2px solid #000;font-weight:bold;padding:5px 0 0 15px" colspan="2">Sub Total</td>
 			<td style="border-top:2px solid #000;font-weight:bold;padding:'.$pRP.'">Rp</td>
 			<td style="border-top:2px solid #000;font-weight:bold;padding:5px 0;text-align:right">'.number_format($totalHarga, 0, ",", ".").'</td>
