@@ -15514,7 +15514,7 @@ class Logistik extends CI_Controller
 					<td style="border:1px solid #000;padding:5px 0;font-weight:bold;font-size:12" colspan="3">PERHATIAN</td>
 				</tr>
 				<tr>
-					<td style="font-weight:normal;text-align:left;padding:3px 0 3px 40px">WHITE</td>
+					<td style="font-weight:normal;text-align:left;padding:3px 0 3px 40px">PUTIH</td>
 					<td style="font-weight:normal;text-align:left;padding:3px 0" colspan="3" >: PEMBELI / CUSTOMER</td>
 					<td style="border:1px solid #000;font-size:13px;line-height:2;font-weight:bold" colspan="3" rowspan="5">KLAIM BARANG KURANG / RUSAK<br/>TIDAK DI TERIMA SETELAH TRUK / SOPIR<br/>KELUAR LOKASI BONGKAR</td>
 				</tr>
@@ -15524,15 +15524,15 @@ class Logistik extends CI_Controller
 					<td style="font-weight:normal;text-align:left;padding:3px 0">: FINANCE</td>
 				</tr>
 				<tr>
-					<td style="font-weight:normal;text-align:left;padding:3px 0 3px 40px">YELLOW</td>
+					<td style="font-weight:normal;text-align:left;padding:3px 0 3px 40px">KUNING</td>
 					<td style="font-weight:normal;text-align:left;padding:3px 0">: ACC</td>
 				</tr>
 				<tr>
-					<td style="font-weight:normal;text-align:left;padding:3px 0 3px 40px">GREEN</td>
+					<td style="font-weight:normal;text-align:left;padding:3px 0 3px 40px">HIJAU</td>
 					<td style="font-weight:normal;text-align:left;padding:3px 0">: ADMIN</td>
 				</tr>
 				<tr>
-					<td style="font-weight:normal;text-align:left;padding:3px 0 3px 40px">BLUE</td>
+					<td style="font-weight:normal;text-align:left;padding:3px 0 3px 40px">BIRU</td>
 					<td style="font-weight:normal;text-align:left;padding:3px 0">: EXPEDISI</td>
 				</tr>';
 			}
@@ -16370,12 +16370,14 @@ class Logistik extends CI_Controller
 			$pilih = $_POST["list_pilih"];
 			$qty = $_POST["list_qty"];
 			$lNmKer = $_POST["list_nmker"];
+			$gsm55 = $_POST["list_gsm"];
 			$range1 = $_POST["list_range1"];
 			$range2 = $_POST["list_range2"];
 		}else{
 			$pilih = $_GET["corr"];
 			$qty = $_GET["qty"];
 			$lNmKer = $_GET["jenis"];
+			$gsm55 = $_GET["gsm"];
 			$range1 = $_GET["range1"];
 			$range2 = $_GET["range2"];
 		}
@@ -16392,8 +16394,9 @@ class Logistik extends CI_Controller
 		}else{
 			$wK = "";
 		}
+		($gsm55 == '') ? $wGSM = "" : $wGSM = "AND g_label='$gsm55'";
 		($range1 != '' || $range2 != '') ? $wRange = "AND width BETWEEN '$range1' AND '$range2'" : $wRange = "";
-		$getLabel = $this->db->query("SELECT nm_ker FROM m_roll WHERE status_p='Open' AND t_cor='$pilih' $wK $wRange GROUP BY nm_ker");
+		$getLabel = $this->db->query("SELECT nm_ker FROM m_roll WHERE status_p='Open' AND t_cor='$pilih' $wK $wGSM $wRange GROUP BY nm_ker");
 
 		($pilih == 'CA') ? $txtP = 'ATAS' : $txtP = 'BAWAH';
 		if($lNmKer == '' || ($jns77 > 1 && $opsi != 'html')){
@@ -16415,14 +16418,14 @@ class Logistik extends CI_Controller
 				}
 					$html .= '<thead>';
 						// ACUAN BERAT
-						$getPTK = $this->db->query("SELECT*FROM m_roll WHERE status_p='Open' AND t_cor='$pilih' $wK $wRange GROUP BY g_label");
+						$getPTK = $this->db->query("SELECT*FROM m_roll WHERE status_p='Open' AND t_cor='$pilih' $wK $wGSM $wRange GROUP BY g_label");
 						($getPTK->num_rows() == 0) ? $clsPTK = '' : $clsPTK = 'colspan="'.$getPTK->num_rows().'"';
 						// GET SEMUA KOP JENIS
 						$html .='<tr style="background:#e9e9e9">
 							<td style="padding:5px;border:1px solid #808080;font-weight:bold" rowspan="3">NO.</td>
 							<td style="padding:5px;border:1px solid #808080;font-weight:bold" rowspan="3">UKURAN</td>';
 							foreach($getLabel->result() as $lbl){
-								$getGsm = $this->db->query("SELECT nm_ker,g_label FROM m_roll WHERE status_p='Open' AND t_cor='$pilih' AND nm_ker='$lbl->nm_ker' $wRange GROUP BY nm_ker,g_label");
+								$getGsm = $this->db->query("SELECT nm_ker,g_label FROM m_roll WHERE status_p='Open' AND t_cor='$pilih' AND nm_ker='$lbl->nm_ker' $wGSM $wRange GROUP BY nm_ker,g_label");
 								($qty == 'ROLL') ? $nrs = $getGsm->num_rows() * 2 : $nrs = $getGsm->num_rows();
 								$html .='<td style="padding:5px;border:1px solid #808080;font-weight:bold;text-align:center" colspan="'.$nrs.'">'.$lbl->nm_ker.'</td>';
 							}
@@ -16433,7 +16436,7 @@ class Logistik extends CI_Controller
 						// GET SEMUA KOP GRAMATURE
 						$html .='<tr>';
 							foreach($getLabel->result() as $lbl){
-								$getGsm = $this->db->query("SELECT nm_ker,g_label FROM m_roll WHERE status_p='Open' AND t_cor='$pilih' AND nm_ker='$lbl->nm_ker' $wRange GROUP BY nm_ker,g_label");
+								$getGsm = $this->db->query("SELECT nm_ker,g_label FROM m_roll WHERE status_p='Open' AND t_cor='$pilih' AND nm_ker='$lbl->nm_ker' $wGSM $wRange GROUP BY nm_ker,g_label");
 								($qty == 'ROLL') ? $cLs1 = 'colspan="2"' : $cLs1 = '';
 								foreach($getGsm->result() as $gsm){
 									$html .='<td style="padding:5px;border:1px solid #808080;background:#e9e9e9;font-weight:bold;text-align:center" '.$cLs1.'>'.$gsm->g_label.'</td>';
@@ -16446,7 +16449,7 @@ class Logistik extends CI_Controller
 						// GET SEMUA ISI GRAMATURE
 						$html .='<tr>';
 							foreach($getLabel->result() as $lbl){
-								$getGsm = $this->db->query("SELECT nm_ker,g_label FROM m_roll WHERE status_p='Open' AND t_cor='$pilih' AND nm_ker='$lbl->nm_ker' $wRange GROUP BY nm_ker,g_label");
+								$getGsm = $this->db->query("SELECT nm_ker,g_label FROM m_roll WHERE status_p='Open' AND t_cor='$pilih' AND nm_ker='$lbl->nm_ker' $wGSM $wRange GROUP BY nm_ker,g_label");
 								foreach($getGsm->result() as $gsm){
 									if($qty == 'ROLL'){
 										$html .='<td style="padding:5px 12px;border:1px solid #808080;background:#e9e9e9;font-weight:bold;text-align:center">U</td>
@@ -16466,18 +16469,18 @@ class Logistik extends CI_Controller
 					$html .= '<tbody>';
 						// TAMPIL SEMUA DATA UKURAN
 						$getWidth = $this->db->query("SELECT width FROM m_roll
-						WHERE status_p='Open' AND t_cor='$pilih' $wK $wRange
+						WHERE status_p='Open' AND t_cor='$pilih' $wK $wGSM $wRange
 						GROUP BY width");
 						$i = 0;
 						foreach($getWidth->result() as $width){
 							$i++;
 							$html .='<tr class="new-stok-gg" style="position:relative"><td style="font-weight:bold;border:1px solid #808080;text-align:center">'.$i.'</td>
 							<td style="font-weight:bold;background:#fff;border:1px solid #808080;text-align:center;position:sticky;left:0">'.round($width->width,2).'</td>';
-							$getLabel = $this->db->query("SELECT nm_ker FROM m_roll WHERE status_p='Open' AND t_cor='$pilih' $wK $wRange GROUP BY nm_ker");
+							$getLabel = $this->db->query("SELECT nm_ker FROM m_roll WHERE status_p='Open' AND t_cor='$pilih' $wK $wGSM $wRange GROUP BY nm_ker");
 							foreach($getLabel->result() as $lbl){
 								$getGsm = $this->db->query("SELECT*FROM m_roll r
 								LEFT JOIN trs_so_jenis j ON r.nm_ker=j.jenis
-								WHERE r.status_p='Open' AND r.t_cor='$pilih' AND r.nm_ker='$lbl->nm_ker' $wRange
+								WHERE r.status_p='Open' AND r.t_cor='$pilih' AND r.nm_ker='$lbl->nm_ker' $wGSM $wRange
 								GROUP BY r.nm_ker,r.g_label");
 								foreach($getGsm->result() as $gsm){
 									// ROLL
@@ -16565,7 +16568,7 @@ class Logistik extends CI_Controller
 						$html .='<tr style="background:#e9e9e9">
 							<td style="padding:5px;border:1px solid #808080;font-weight:bold;text-align:center" colspan="2">TOTAL</td>';
 							foreach($getLabel->result() as $lbl){
-								$getGsm = $this->db->query("SELECT nm_ker,g_label FROM m_roll WHERE status_p='Open' AND t_cor='$pilih' AND nm_ker='$lbl->nm_ker' $wRange GROUP BY nm_ker,g_label");
+								$getGsm = $this->db->query("SELECT nm_ker,g_label FROM m_roll WHERE status_p='Open' AND t_cor='$pilih' AND nm_ker='$lbl->nm_ker' $wGSM $wRange GROUP BY nm_ker,g_label");
 								foreach($getGsm->result() as $gsm){
 									// GET UKURAN
 									$wWidth = $this->db->query("SELECT nm_ker,g_label,width FROM m_roll WHERE status_p='Open' AND t_cor='$pilih' AND nm_ker='$gsm->nm_ker' AND g_label='$gsm->g_label' $wRange GROUP BY nm_ker,g_label,width");
@@ -16638,14 +16641,15 @@ class Logistik extends CI_Controller
 		$pilih = $_POST["list_pilih"];
 		$qty = $_POST["list_qty"];
 		$nmker = $_POST["list_nmker"];
+		$gsm = $_POST["list_gsm"];
 		$range1 = $_POST["list_range1"];
 		$range2 = $_POST["list_range2"];
 		// pdf
 		$pdf = '<div class="card-body row" style="padding:3px 6px 6px">
 			<div class="col-md-1"></div>
 			<div class="col-md-11">
-				<a target="_blank" class="btn btn-sm btn-danger" style="font-weight:bold;padding:8px 12px" href="'.base_url('Logistik/listGudang?corr='.$pilih.'&jenis='.$nmker.'&range1='.$range1.'&range2='.$range2.'').'"><i class="fas fa-file-pdf"></i> LIST PDF</a>
-				<a target="_blank" class="btn btn-sm btn-danger" style="font-weight:bold;padding:8px 12px" href="'.base_url('Logistik/cariListRoll?corr='.$pilih.'&jenis='.$nmker.'&range1='.$range1.'&range2='.$range2.'&qty='.$qty.'').'"><i class="fas fa-file-pdf"></i> TABLE PDF</a>
+				<a target="_blank" class="btn btn-sm btn-danger" style="font-weight:bold;padding:8px 12px" href="'.base_url('Logistik/listGudang?corr='.$pilih.'&jenis='.$nmker.'&gsm='.$gsm.'&range1='.$range1.'&range2='.$range2.'').'"><i class="fas fa-file-pdf"></i> LIST PDF</a>
+				<a target="_blank" class="btn btn-sm btn-danger" style="font-weight:bold;padding:8px 12px" href="'.base_url('Logistik/cariListRoll?corr='.$pilih.'&jenis='.$nmker.'&gsm='.$gsm.'&range1='.$range1.'&range2='.$range2.'&qty='.$qty.'').'"><i class="fas fa-file-pdf"></i> TABLE PDF</a>
 			</div>
 		</div>';
 
@@ -16658,6 +16662,7 @@ class Logistik extends CI_Controller
 	{
 		$corr = $_GET["corr"];
 		$jenis = $_GET["jenis"];
+		$gsm = $_GET["gsm"];
 		$range1 = $_GET["range1"];
 		$range2 = $_GET["range2"];
 		$html = '';
@@ -16670,9 +16675,10 @@ class Logistik extends CI_Controller
 		}else{
 			$nm_ker = "AND nm_ker='$jns77s'";
 		}
+		($gsm == '') ? $wGSM = "" : $wGSM = "AND g_label='$gsm'";
 		($range1 != '' || $range2 != '') ? $wRange = "AND width BETWEEN '$range1' AND '$range2'" : $wRange = "";
 
-		$caCB = $this->db->query("SELECT r.t_cor,r.nm_ker,r.g_label,r.width FROM m_roll r WHERE r.t_cor='$corr' AND status_p='Open' $nm_ker $wRange GROUP BY r.t_cor,r.nm_ker,r.g_label,r.width");
+		$caCB = $this->db->query("SELECT r.t_cor,r.nm_ker,r.g_label,r.width FROM m_roll r WHERE r.t_cor='$corr' AND status_p='Open' $nm_ker $wGSM $wRange GROUP BY r.t_cor,r.nm_ker,r.g_label,r.width");
 		if($caCB->num_rows() == 0){
 			$html .= 'DATA KOSONG!';
 		}else{

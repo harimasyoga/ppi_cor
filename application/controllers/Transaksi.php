@@ -10339,7 +10339,7 @@ class Transaksi extends CI_Controller
 					INNER JOIN m_produk i ON d.id_produk=i.id_produk
 					WHERE d.eta='$u->eta' AND d.urut='$u->urut' $pAppc $wSls
 					GROUP BY d.id_dev,d.id_pelanggan,p.kode_po,d.id_produk
-					ORDER BY c.nm_pelanggan,c.attn,p.kode_po,i.nm_produk");
+					ORDER BY d.eta,d.urut,c.nm_pelanggan,c.attn,p.kode_po,i.nm_produk,d.eta_t,d.id_dev");
 					$i = 0;
 					$totQty = 0;
 					$totBerat = 0;
@@ -10427,11 +10427,7 @@ class Transaksi extends CI_Controller
 						}
 
 						// STOK
-						// if($r->id_mnl == null || $r->id_mnl == ''){
-							$cekSTOK = $this->db->query("SELECT*FROM m_gudang_v3 g WHERE g.id_pelanggan='$r->id_pelanggan' AND g.id_produk='$r->id_produk' AND g.stat_s='On' ORDER BY tgl DESC, id DESC LIMIT 1");
-						// }else{
-						// 	$cekSTOK = $this->db->query("SELECT*FROM m_gudang_v3 g WHERE g.id_pelanggan='0' AND g.id_produk='$r->id_mnl' AND g.stat_s='On' ORDER BY tgl DESC, id DESC LIMIT 1");
-						// }
+						$cekSTOK = $this->db->query("SELECT*FROM m_gudang_v3 g WHERE g.id_pelanggan='$r->id_pelanggan' AND g.id_produk='$r->id_produk' AND g.stat_s='On' ORDER BY tgl DESC, id DESC LIMIT 1");
 						if($tglNow <= 0 && $cekSTOK->num_rows() > 0){
 							$txtSTOK = ($cekSTOK->row()->stok_akhir == 0) ? '-' : number_format($cekSTOK->row()->stok_akhir, 0, ',', '.');
 							$cntSTOK = $cekSTOK->row()->stok_akhir;
@@ -10459,7 +10455,8 @@ class Transaksi extends CI_Controller
 							INNER JOIN trs_po_detail p ON d.id_po_header=p.id
 							INNER JOIN m_produk i ON d.id_produk=i.id_produk
 							WHERE d.id_produk='$r->id_produk' AND d.eta BETWEEN '$now' AND '9999-01-01' AND p.status='Approve'
-							GROUP BY d.id_dev ORDER BY d.eta,d.urut,c.nm_pelanggan,c.attn,p.kode_po,i.nm_produk");
+							GROUP BY d.id_dev
+							ORDER BY d.eta,d.urut,c.nm_pelanggan,c.attn,p.kode_po,i.nm_produk,d.eta_t,d.id_dev");
 							$OSplan2 = 0; $STOKplan2 = 0; $txtOSplan = ''; $txtSTplan = ''; $txtSTOKrt3 = '';
 							foreach($sys2->result() as $ky => $v){
 								// HITUNG OS DAN STOK PLAN
@@ -11015,9 +11012,14 @@ class Transaksi extends CI_Controller
 			// AKSI
 			$cekGDTuan2 = $this->db->query("SELECT*FROM m_gudang_tuan t
 			INNER JOIN trs_dev_sys s ON t.id_dev=s.id_dev
-			WHERE s.eta='$sys->eta' AND t.id_mnl='$sys->id_mnl'");
-			($cekGDTuan2->num_rows() == 0) ? $bTNn0 = '' : $bTNn0 = 'disabled';
-			($cekGDTuan2->num_rows() == 0) ? $bTNn = 'onclick="btnStokDev('."'".$id_dev."'".')"' : $bTNn = 'disabled';
+			WHERE s.eta='$sys->eta' AND t.id_pelanggan='$sys->id_pelanggan' AND t.id_produk='$sys->id_produk' AND t.id_mnl='$sys->id_mnl'");
+			if($now == $sys->eta){
+				($cekGDTuan2->num_rows() == 0) ? $bTNn0 = '' : $bTNn0 = 'disabled';
+				($cekGDTuan2->num_rows() == 0) ? $bTNn = 'onclick="btnStokDev('."'".$id_dev."'".')"' : $bTNn = 'disabled';
+			}else{
+				$bTNn0 = 'disabled';
+				$bTNn = 'disabled';
+			}
 
 			$html .= '<div style="font-weight:bold">INPUT STOK :</div>';
 			$html .= '<table style="margin-bottom:12px">
@@ -11088,7 +11090,8 @@ class Transaksi extends CI_Controller
 			INNER JOIN trs_po_detail p ON d.id_po_header=p.id
 			INNER JOIN m_produk i ON d.id_produk=i.id_produk
 			WHERE d.id_produk='$sys->id_produk' AND d.eta BETWEEN '$now' AND '9999-01-01' AND p.status='Approve'
-			GROUP BY d.id_dev ORDER BY d.eta,d.urut,c.nm_pelanggan,c.attn,p.kode_po,i.nm_produk");
+			GROUP BY d.id_dev
+			ORDER BY d.eta,d.urut,c.nm_pelanggan,c.attn,p.kode_po,i.nm_produk,d.eta_t,d.id_dev");
 			$OSrt2 = 0;
 			$STOKrt2 = 0;
 			$OSplan2 = 0;

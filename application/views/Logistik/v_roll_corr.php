@@ -80,6 +80,23 @@
 						</div>
 						<div class="col-md-9"></div>
 					</div>
+					<div class="card-body row" style="padding:3px 6px;font-weight:bold">
+						<div class="col-md-1">GSM</div>
+						<div class="col-md-2">
+							<select id="list_gsm" class="form-control select2" onchange="changePDF()">
+								<option value="">SEMUA</option>
+								<?php
+									$gSm = $this->db->query("SELECT*FROM trs_so_gsm r ORDER BY r.gsm");
+									$html2 = '';
+									foreach($gSm->result() as $g1){
+										$html2 .= '<option value="'.$g1->gsm.'">'.$g1->gsm.'</option>';
+									}
+									echo $html2;
+								?>
+							</select>
+						</div>
+						<div class="col-md-9"></div>
+					</div>
 					<div class="card-body row" style="padding:0 6px 3px;font-weight:bold">
 						<div class="col-md-1">RANGE</div>
 						<div class="col-md-1" style="padding-top:3px">
@@ -529,6 +546,7 @@
 		let list_pilih = $("#list_pilih").val()
 		let list_qty = $("#list_qty").val()
 		let list_nmker = $("#list_nmker").val()
+		let list_gsm = $("#list_gsm").val()
 		let list_range1 = $("#list_range1").val()
 		let list_range2 = $("#list_range2").val()
 		$.ajax({
@@ -545,7 +563,7 @@
 				});
 			},
 			data: ({
-				list_pilih, list_qty, list_nmker, list_range1, list_range2, opsi: 'html'
+				list_pilih, list_qty, list_nmker, list_gsm, list_range1, list_range2, opsi: 'html'
 			}),
 			success: function(json){
 				data = JSON.parse(json)
@@ -563,6 +581,7 @@
 		let list_pilih = $("#list_pilih").val()
 		let list_qty = $("#list_qty").val()
 		let list_nmker = $("#list_nmker").val()
+		let list_gsm = $("#list_gsm").val()
 		let list_range1 = $("#list_range1").val()
 		let list_range2 = $("#list_range2").val()
 		$.ajax({
@@ -579,7 +598,7 @@
 				});
 			},
 			data: ({
-				list_pilih, list_qty, list_nmker, list_range1, list_range2
+				list_pilih, list_qty, list_nmker, list_gsm, list_range1, list_range2
 			}),
 			success: function(json){
 				data = JSON.parse(json)
