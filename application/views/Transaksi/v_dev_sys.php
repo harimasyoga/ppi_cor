@@ -49,22 +49,6 @@
 	
 	<section class="content">
 		<div class="container-fluid">
-			<!-- <div class="card">
-				<div class="card-header" style="font-family:Cambria;">
-					<h3 class="card-title" style="color:#4e73df;"><b>DELIVERY SYSTEM</b></h3>
-					<div class="card-tools">
-						<button type="button" class="btn btn-tool" data-card-widget="collapse" data-toggle="tooltip" title="Collapse"><i class="fas fa-minus"></i></button>
-					</div>
-				</div>
-				<div class="card-body">
-					<div class="card-body row" style="padding:12px 0 6px">
-						<div class="col-md-12">
-							<div class="tab_dev"></div>
-							<div style="display:none" id="tampil-data"></div>
-						</div>
-					</div>
-				</div>
-			</div> -->
 
 			<div class="row">
 				<div class="col-md-6">
@@ -354,15 +338,18 @@
 		loadRealCalender('')
 	});
 
-	function planDSS(id_dev){
-		$("#modal-plan").html(`. . .`)
+	function planDSS(id_dev, i){
 		$("#modalPlanDss").modal("show")
-		let tgl = $("#r_tgl").val()
+		let halaman = ($("#h_txt"+i).val() == undefined) ? '' : $("#h_txt"+i).val();
+		let limit = ($("#q_txt"+i).val() == undefined) ? '' : $("#q_txt"+i).val();
+		let ke_hal = ($("#ke_hal").val() == undefined) ? '' : $("#ke_hal").val();
+		(halaman == '') ? $("#modal-plan").html(`. . .`) : $(".list-gdg").html('...');
+		let tgl = $("#r_tgl").val();
 		let tahun = $("#tahun").val()
 		let bulan = $("#bulan").val()
 		$.ajax({
 			url: '<?php echo base_url('Transaksi/planDSS') ?>',
-			data: ({ tgl, tahun, bulan, id_dev }),
+			data: ({ tgl, tahun, bulan, id_dev, halaman, limit, ke_hal }),
 			type: "POST",
 			success: function(res) {
 				data = JSON.parse(res)
@@ -1002,6 +989,29 @@
 				}else{
 					toastr.error(`<b>ADA KESALAHAN!</b>`)
 					swal.close()
+				}
+			}
+		})
+	}
+
+	function btnStokDev(id_dev){
+		$(".btnbtn-ddvv").prop('disabled', true)
+		let tgl = $("#r_tgl").val()
+		let t_qty = $("#t_qty").val()
+		$.ajax({
+			url: '<?php echo base_url('Transaksi/btnStokDev')?>',
+			type: "POST",
+			data: ({ id_dev, t_qty }),
+			success: function(res){
+				data = JSON.parse(res)
+				if(data.data){
+					toastr.success(`<b>${data.msg}</b>`)
+					$("#modalPlanDss").modal("hide")
+					ccDevSys(tgl, 'jadwal')
+				}else{
+					toastr.error(`<b>${data.msg}</b>`)
+					swal.close()
+					$(".btnbtn-ddvv").prop('disabled', false)
 				}
 			}
 		})

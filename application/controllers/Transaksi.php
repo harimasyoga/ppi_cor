@@ -9211,6 +9211,12 @@ class Transaksi extends CI_Controller
 		echo json_encode($result);
 	}
 
+	function btnStokDev()
+	{
+		$result = $this->m_transaksi->btnStokDev();
+		echo json_encode($result);
+	}
+
 	function uploadKLB()
 	{
 		$result = $this->m_transaksi->uploadKLB();
@@ -10255,7 +10261,7 @@ class Transaksi extends CI_Controller
 							}
 
 							// NOTE
-							$html .= '<td style="background:#333;padding:6px" colspan="8">';
+							$html .= '<td style="background:#333;padding:6px">';
 								$allKet = $this->db->query("SELECT*FROM trs_dev_acc WHERE tgl='$tgl' AND urut='$u->urut' GROUP BY tgl,urut,opsi");
 								if($allKet->num_rows() > 0){
 									$html .= '<div style="display:flex">';
@@ -10275,7 +10281,15 @@ class Transaksi extends CI_Controller
 								}else{
 									$html .= '<input type="text" id="isiKet-'.$u->urut.'" value="'.$u->ket_sys2.'" style="background:none;border:0;padding:0;font-weight:bold;color:#fff;height:100%;width:100%" placeholder="KETERANGAN" autocomplete="off" disabled>';
 								}
-							$html .= '</td>';
+							$html .= '</td>
+							<td style="background:#333;padding:6px;color:#767676;font-weight:bold;text-align:center">QTY</td>
+							<td style="background:#333;padding:6px;color:#767676;font-weight:bold;text-align:center">BB</td>
+							<td style="background:#333;padding:6px;color:#767676;font-weight:bold;text-align:center">TONASE</td>
+							<td style="background:#333;padding:6px;color:#767676;font-weight:bold;text-align:center">OS <span style="font-size:13px;font-style:italic">(rt)</span></td>
+							<td style="background:#333;padding:6px;color:#767676;font-weight:bold;text-align:center">STOK <span style="font-size:13px;font-style:italic">(rt)</span></td>
+							<td style="background:#333;padding:6px;color:#767676;font-weight:bold;text-align:center">OS <span style="font-size:13px;font-style:italic">(plan)</span></td>
+							<td style="background:#333;padding:6px;color:#767676;font-weight:bold;text-align:center">STOK <span style="font-size:13px;font-style:italic">(plan)</span></td>
+							';
 
 							// VERIFIKASI
 							if($lvl == 'User' || $lvl == 'Pengiriman' || $lvl == 'Marketing' || $lvl == 'PPIC' || $lvl == 'Gudang'){
@@ -10325,7 +10339,7 @@ class Transaksi extends CI_Controller
 					INNER JOIN m_produk i ON d.id_produk=i.id_produk
 					WHERE d.eta='$u->eta' AND d.urut='$u->urut' $pAppc $wSls
 					GROUP BY d.id_dev,d.id_pelanggan,p.kode_po,d.id_produk
-					ORDER BY c.nm_pelanggan,c.attn,p.kode_po,i.nm_produk");
+					ORDER BY d.eta,d.urut,c.nm_pelanggan,c.attn,p.kode_po,i.nm_produk,d.eta_t,d.id_dev");
 					$i = 0;
 					$totQty = 0;
 					$totBerat = 0;
@@ -10413,11 +10427,7 @@ class Transaksi extends CI_Controller
 						}
 
 						// STOK
-						if($r->id_mnl == null || $r->id_mnl == ''){
-							$cekSTOK = $this->db->query("SELECT*FROM m_gudang_v3 g WHERE g.id_pelanggan='$r->id_pelanggan' AND g.id_produk='$r->id_produk' ORDER BY tgl DESC, id DESC LIMIT 1");
-						}else{
-							$cekSTOK = $this->db->query("SELECT*FROM m_gudang_v3 g WHERE g.id_pelanggan='0' AND g.id_produk='$r->id_mnl' ORDER BY tgl DESC, id DESC LIMIT 1");
-						}
+						$cekSTOK = $this->db->query("SELECT*FROM m_gudang_v3 g WHERE g.id_pelanggan='$r->id_pelanggan' AND g.id_produk='$r->id_produk' AND g.stat_s='On' ORDER BY tgl DESC, id DESC LIMIT 1");
 						if($tglNow <= 0 && $cekSTOK->num_rows() > 0){
 							$txtSTOK = ($cekSTOK->row()->stok_akhir == 0) ? '-' : number_format($cekSTOK->row()->stok_akhir, 0, ',', '.');
 							$cntSTOK = $cekSTOK->row()->stok_akhir;
@@ -10445,7 +10455,8 @@ class Transaksi extends CI_Controller
 							INNER JOIN trs_po_detail p ON d.id_po_header=p.id
 							INNER JOIN m_produk i ON d.id_produk=i.id_produk
 							WHERE d.id_produk='$r->id_produk' AND d.eta BETWEEN '$now' AND '9999-01-01' AND p.status='Approve'
-							GROUP BY d.id_dev ORDER BY d.eta,d.urut,c.nm_pelanggan,c.attn,p.kode_po,i.nm_produk");
+							GROUP BY d.id_dev
+							ORDER BY d.eta,d.urut,c.nm_pelanggan,c.attn,p.kode_po,i.nm_produk,d.eta_t,d.id_dev");
 							$OSplan2 = 0; $STOKplan2 = 0; $txtOSplan = ''; $txtSTplan = ''; $txtSTOKrt3 = '';
 							foreach($sys2->result() as $ky => $v){
 								// HITUNG OS DAN STOK PLAN
@@ -10490,7 +10501,7 @@ class Transaksi extends CI_Controller
 								}
 							}
 							$sys2Cnt = ($sys2->num_rows() > 1) ? '<div style="font-size:12px;padding-right:6px;font-style:italic;text-align:right">('.$sys2->num_rows().')</div>' : '';
-							$btnPlanDSS = ' <button type="button" class="btn btn-xs" onclick="planDSS('."'".$r->id_dev."'".')"><i class="fas fa-info-circle" style="color:#0047ab"></i></button>';
+							$btnPlanDSS = ' <button type="button" class="btn btn-xs" onclick="planDSS('."'".$r->id_dev."'".', '."''".')"><i class="fas fa-info-circle" style="color:#0047ab"></i></button>';
 						}else{
 							$txtOSplan = '-'; $txtSTplan = '-'; $btnPlanDSS = ''; $sys2Cnt = ''; $txtSTOKrt3 = '';
 						}
@@ -10831,6 +10842,8 @@ class Transaksi extends CI_Controller
 		$tgl = $tahun.'-'.$bulan.'-'.$angka;
 		$now = date('Y-m-d');
 		$tglNow = strtotime($now) - strtotime($tgl);
+		$id_sales = $this->session->userdata('id_sales');
+		$lvl = $this->session->userdata('level');
 
 		$sys = $this->db->query("SELECT*FROM trs_dev_sys s
 		INNER JOIN m_pelanggan p ON s.id_pelanggan=p.id_pelanggan
@@ -10840,7 +10853,6 @@ class Transaksi extends CI_Controller
 		($sys->kategori == "K_BOX") ? $kategori = '' : $kategori = '[SHEET] ';
 		(strlen($sys->nm_produk) >= 35) ? $dv1 = '<div style="width:320px;white-space:normal">' : $dv1 = '';
 		(strlen($sys->nm_produk) >= 35) ? $dv2 = '</div>' : $dv2 = '';
-		$po_dtl = $this->db->query("SELECT*FROM trs_po_detail WHERE id='$sys->id_po_header'")->row();
 
 		$html = '';
 		$html .= '<table style="font-weight:bold;margin-bottom:12px">
@@ -10891,21 +10903,34 @@ class Transaksi extends CI_Controller
 			$html .= '</table>';
 		}
 
-		// STOK GUDANG
-		if($sys->id_mnl == null || $sys->id_mnl == ''){
+		// PAGINATION
+		// if($sys->id_mnl != null){
+		// 	$ke_hal = 1;
+		// 	$halaman = 1;
+		// 	$limit = 0;
+		// 	$gudang = $this->db->query("SELECT g.* FROM m_gudang_v3 g
+		// 	INNER JOIN (
+		// 	SELECT id_produk, id_pelanggan, MAX(tgl) AS max_tgl, MAX(id) AS max_id FROM m_gudang_v3 WHERE stat_s='On'
+		// 	GROUP BY id_produk
+		// 	) sub ON g.id_produk=sub.id_produk AND g.id_pelanggan=sub.id_pelanggan AND g.tgl=sub.max_tgl AND g.id=sub.max_id
+		// 	WHERE g.id_pelanggan='$sys->id_pelanggan' AND g.id_produk='$sys->id_produk' AND g.stat_s='On'");
+		// }else{
+			if($_POST["ke_hal"] == '' || $_POST["ke_hal"] == 0 || $_POST["ke_hal"] < 0){
+				$ke_hal = 10;
+			}else{
+				$ke_hal = ($_POST["ke_hal"] == '') ? 10 : $_POST["ke_hal"];
+			}
+			$halaman = ($_POST["halaman"] == '') ? 1 : $_POST["halaman"];
+			$limit = ($_POST["limit"] == '') ? 0 : $_POST["limit"];
 			$gudang = $this->db->query("SELECT i.berat_bersih,g.* FROM m_gudang_v3 g
 			INNER JOIN m_produk i ON g.id_produk=i.id_produk
-			WHERE g.id_pelanggan='$sys->id_pelanggan' AND g.id_produk='$sys->id_produk'
-			GROUP BY g.tgl,g.id,g.id_pelanggan,g.id_produk");
-		}else{
-			$gudang = $this->db->query("SELECT CAST('0' AS UNSIGNED) AS berat_bersih,g.* FROM m_gudang_v3 g
-			INNER JOIN m_produk_mnl i ON g.id_produk=i.id_mnl
-			WHERE g.id_pelanggan='0' AND g.id_produk='$sys->id_mnl'
-			GROUP BY g.tgl,g.id,g.id_pelanggan,g.id_produk");
-		}
-		if($gudang->num_rows() != 0){
-			$html .= '<div style="font-weight:bold">LIST STOK GUDANG :</div>';
-			$html .= '<table style="margin-bottom:12px">
+			WHERE g.id_pelanggan='$sys->id_pelanggan' AND g.id_produk='$sys->id_produk' AND g.stat_s='On'
+			GROUP BY g.tgl,g.id,g.id_pelanggan,g.id_produk LIMIT $limit, $ke_hal");
+		// }
+		$txtGD = 'LIST STOK GUDANG :';
+		if($gudang->num_rows() != 0 && $sys->id_mnl == null){
+			$html .= '<div style="font-weight:bold">'.$txtGD.'</div>';
+			$html .= '<table class="list-gdg" style="margin-bottom:12px">
 				<tr style="background:#dee2e6;font-weight:bold;text-align:center">
 					<td style="padding:6px 12px;border:1px solid #bbb">#</td>
 					<td style="padding:6px;border:1px solid #bbb">HARI, TGL</td>
@@ -10919,7 +10944,7 @@ class Transaksi extends CI_Controller
 					<td style="padding:6px;border:1px solid #bbb">KETERANGAN</td>
 					<td style="padding:6px;border:1px solid #bbb">LAST UPDATE</td>
 				</tr>';
-				$i3 = 0;
+				$i3 = 0 + $limit;
 				foreach($gudang->result() as $g){
 					$i3++;
 					if($g->updated_at != null){
@@ -10940,6 +10965,105 @@ class Transaksi extends CI_Controller
 						<td style="border:1px solid #dee2e6;padding:6px;text-align:right;font-weight:bold">'.number_format($tTon,0,',','.').'</td>
 						<td style="border:1px solid #dee2e6;padding:6px">'.$g->ket.'</td>
 						<td style="border:1px solid #dee2e6;padding:6px">'.$upDt.'</td>
+					</tr>';
+				}
+				// LIST GUDANG GLOBAL
+				if($sys->id_mnl != null){
+					
+				}
+				// HALAMAN
+				if($sys->id_mnl == null){
+					$gudangPP = $this->db->query("SELECT COUNT(g.id) AS count FROM m_gudang_v3 g INNER JOIN m_produk i ON g.id_produk=i.id_produk WHERE g.id_pelanggan='$sys->id_pelanggan' AND g.id_produk='$sys->id_produk' AND g.stat_s='On'")->row();
+					$countHal = ceil($gudangPP->count / $ke_hal);
+					if($gudangPP->count > $ke_hal) {
+						$html .= '<tr>
+							<td style="padding:6px;border:1px solid #bbb;text-align:right;font-weight:bold" colspan="8">HALAMAN PER.</td>
+							<td style="padding:6px;border:1px solid #bbb;text-align:center">
+								<input type="number" class="form-control" style="width:55px;height:100%;text-align:center;padding:2px 4px" id="ke_hal" value="'.$ke_hal.'" placeholder="PER" autocomplete="off" onchange="planDSS('."'".$id_dev."'".', '."''".')">
+							</td>
+							<td style="padding:6px;border:1px solid #bbb" colspan="2">';
+								$h = 0;
+								for($i = 1; $i <= $countHal; $i++){
+									($halaman == $i) ? $ds = 'disabled' : $ds = '';
+									($halaman == $i) ? $dh = 'btn-secondary' : $dh = 'btn-primary';
+									($halaman == $i) ? $dc = '' : $dc = 'onclick="planDSS('."'".$id_dev."'".', '."'".$i."'".')"';
+									$html .= '<input type="hidden" id="h_txt'.$i.'" value="'.$i.'">';
+									$html .= '<input type="hidden" id="q_txt'.$i.'" value="'.$h.'">';
+									$html .= '<button type="button" class="btn btn-sm '.$dh.' btnh-'.$i.'" style="font-weight:bold" '.$dc.' '.$ds.'>'.$i.'</button> ';
+									$h += $ke_hal;
+								}
+							$html .= '</td>
+						</tr>';
+					}
+				}
+			$html .= '</table>';
+		}
+
+		// INSERT STOK PER CUSTOMER
+		if($sys->id_mnl != null && $sys->urut != 0 && ($lvl == 'Admin' || $lvl == 'User' || $lvl == 'Marketing')){
+			$sys234 = $this->db->query("SELECT SUM(d.qty_plan) AS qty_plan FROM trs_dev_sys d
+			INNER JOIN trs_po_detail p ON d.id_po_header=p.id
+			WHERE d.id_produk='$sys->id_produk' AND d.eta='$sys->eta' AND p.status='Approve'");
+			($sys234->num_rows() == 0) ? $sys777 = 0 : $sys777 = number_format($sys234->row()->qty_plan,0,',','.');
+
+			$cekGlobal = $this->db->query("SELECT*FROM m_gudang_v3 g WHERE g.id_pelanggan='0' AND g.id_produk='$sys->id_mnl' ORDER BY id DESC LIMIT 1");
+			($cekGlobal->num_rows() == 0) ? $qTyG = 0 : $qTyG = $cekGlobal->row()->stok_akhir;
+
+			// AKSI
+			$cekGDTuan2 = $this->db->query("SELECT*FROM m_gudang_tuan t
+			INNER JOIN trs_dev_sys s ON t.id_dev=s.id_dev
+			WHERE s.eta='$sys->eta' AND t.id_pelanggan='$sys->id_pelanggan' AND t.id_produk='$sys->id_produk' AND t.id_mnl='$sys->id_mnl'");
+			if($now == $sys->eta){
+				($cekGDTuan2->num_rows() == 0) ? $bTNn0 = '' : $bTNn0 = 'disabled';
+				($cekGDTuan2->num_rows() == 0) ? $bTNn = 'onclick="btnStokDev('."'".$id_dev."'".')"' : $bTNn = 'disabled';
+			}else{
+				$bTNn0 = 'disabled';
+				$bTNn = 'disabled';
+			}
+
+			$html .= '<div style="font-weight:bold">INPUT STOK :</div>';
+			$html .= '<table style="margin-bottom:12px">
+				<tr style="background:#dee2e6;font-weight:bold">
+					<td style="padding:6px;border:1px solid #bbb">QTY PLAN</td>
+					<td style="padding:6px;border:1px solid #bbb">STOK GLOBAL</td>
+					<td style="padding:6px;border:1px solid #bbb" colspan="2">INPUT STOK - '.substr(strtoupper($this->m_fungsi->getHariIni($sys->eta)),0,3).', '.strtoupper($this->m_fungsi->tglIndSkt($sys->eta)).'</td>
+				</tr>
+				<tr>
+					<td style="border:1px solid #dee2e6;padding:6px;font-weight:bold;text-align:right">'.$sys777.'</td>
+					<td style="border:1px solid #dee2e6;padding:6px;font-weight:bold;text-align:right">'.number_format($qTyG,0,',','.').'</td>
+					<td style="border:1px solid #dee2e6;padding:6px">
+						<input type="number" id="t_qty" class="form-control" style="font-weight:bold;text-align:right" autocomplete="off" placeholder="0" '.$bTNn0.'>
+					</td>
+					<td style="border:1px solid #dee2e6;padding:6px">
+						<button type="button" class="btn btnbtn-ddvv btn-xs btn-success" '.$bTNn.'>
+							<i class="fas fa-plus"></i>
+						</button>
+					</td>
+				</tr>';
+				// JIKA ADA INPUTAN
+				$cekGDTuan = $this->db->query("SELECT t.*,s.eta,p.nm_pelanggan,p.attn FROM m_gudang_tuan t
+				INNER JOIN trs_dev_sys s ON t.id_dev=s.id_dev
+				INNER JOIN m_pelanggan p ON t.id_pelanggan=p.id_pelanggan
+				WHERE s.eta BETWEEN '$now' AND '9999-01-01' AND t.id_mnl='$sys->id_mnl'
+				GROUP BY t.id_dev,t.id_pelanggan,t.id_produk ORDER BY s.eta");
+				if($cekGDTuan->num_rows() != 0){
+					$sumTuan = 0;
+					foreach($cekGDTuan->result() as $r9 => $r99){
+						($r9 == 0) ? $bOrTpp = 'border:1px solid #dee2e6;border-top:3px solid #bbb;' : $bOrTpp = '';
+						($r99->attn == '-') ? $attn99 = '' : $attn99 = ' ( '.$r99->attn.' )';
+						$html .= '<tr>
+							<td style="border:1px solid #dee2e6;'.$bOrTpp.'padding:6px;font-weight:bold;text-align:right" colspan="2">- '.number_format($r99->qty,0,',','.').'</td>
+							<td style="border:1px solid #dee2e6;'.$bOrTpp.'padding:6px;font-weight:bold" colspan="2">'.substr(strtoupper($this->m_fungsi->getHariIni($r99->eta)),0,3).', '.strtoupper($this->m_fungsi->tglIndSkt($r99->eta)).'</td>
+							<td style="padding:6px;font-weight:bold">'.$r99->nm_pelanggan.$attn99.'</td>
+						</tr>';
+						$sumTuan += $r99->qty;
+					}
+					// TOTAL
+					$kurTuan = $qTyG - $sumTuan;
+					$html .= '<tr style="background:#dee2e6;font-weight:bold">
+						<td style="border:1px solid #bbb;border-top:3px solid #bbb;padding:6px">SISA STOK</td>
+						<td style="border:1px solid #bbb;border-top:3px solid #bbb;padding:6px;text-align:right">'.number_format($kurTuan,0,',','.').'</td>
+						<td style="border:1px solid #bbb;border-top:3px solid #bbb;padding:6px" colspan="2"></td>
 					</tr>';
 				}
 			$html .= '</table>';
@@ -10966,7 +11090,8 @@ class Transaksi extends CI_Controller
 			INNER JOIN trs_po_detail p ON d.id_po_header=p.id
 			INNER JOIN m_produk i ON d.id_produk=i.id_produk
 			WHERE d.id_produk='$sys->id_produk' AND d.eta BETWEEN '$now' AND '9999-01-01' AND p.status='Approve'
-			GROUP BY d.id_dev ORDER BY d.eta,d.urut,c.nm_pelanggan,c.attn,p.kode_po,i.nm_produk");
+			GROUP BY d.id_dev
+			ORDER BY d.eta,d.urut,c.nm_pelanggan,c.attn,p.kode_po,i.nm_produk,d.eta_t,d.id_dev");
 			$OSrt2 = 0;
 			$STOKrt2 = 0;
 			$OSplan2 = 0;
@@ -10975,17 +11100,13 @@ class Transaksi extends CI_Controller
 			foreach($sys2->result() as $r => $v){
 				$i++;
 				// STOK
-				if($v->id_mnl == null || $v->id_mnl == ''){
-					$cekSTOK = $this->db->query("SELECT*FROM m_gudang_v3 g WHERE g.id_pelanggan='$v->id_pelanggan' AND g.id_produk='$v->id_produk' ORDER BY tgl DESC, id DESC LIMIT 1");
-				}else{
-					$cekSTOK = $this->db->query("SELECT*FROM m_gudang_v3 g WHERE g.id_pelanggan='0' AND g.id_produk='$v->id_mnl' ORDER BY tgl DESC, id DESC LIMIT 1");
-				}
+				$cekSTOK = $this->db->query("SELECT*FROM m_gudang_v3 g WHERE g.id_pelanggan='$v->id_pelanggan' AND g.id_produk='$v->id_produk' AND g.stat_s='On' ORDER BY tgl DESC, id DESC LIMIT 1");
 				if($tglNow <= 0 && $cekSTOK->num_rows() > 0){
 					$txtSTOK = ($cekSTOK->row()->stok_akhir == 0) ? '-' : number_format($cekSTOK->row()->stok_akhir, 0, ',', '.');
 					$cntSTOK = $cekSTOK->row()->stok_akhir;
 					$txtISTOK2 = '<div style="font-size:12px;font-style:italic">('.$this->m_fungsi->tglIndSkt($cekSTOK->row()->tgl).')</div>';
 				}else{
-					$txtSTOK = ''; $cntSTOK = 0; $txtISTOK2 = '';
+					$txtSTOK = '-'; $cntSTOK = 0; $txtISTOK2 = '';
 				}
 
 				// PENGIRIMAN - OS

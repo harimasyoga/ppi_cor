@@ -23,11 +23,17 @@
 					<div class="card-header" style="padding:12px">
 						<h3 class="card-title" style="font-weight:bold;font-size:18px">LAPORAN OUTSTANDING PO</h3>
 					</div>
-					<div class="card-body">
+					<div class="card-body" style="padding:12px 6px">
 						<div style="overflow:auto;white-space:nowrap">
 							<div class="tab_laporan"></div>
 						</div>
 					</div>
+					<!-- <div class="card-body" style="padding:12px 6px">
+						<button type="button" class="btn btn-primary btn-sm" onclick="lapOSGenStok()" title="LOAD GENERAL STOK"><i class="fas fa-spinner"></i>&nbsp&nbsp<b>LOAD GENERAL STOK</b></button>
+						<div style="overflow:auto;white-space:nowrap">
+							<div class="tab_general"></div>
+						</div>
+					</div> -->
 				</div>
 			</div>
 		</section>
@@ -246,6 +252,19 @@
 				data = JSON.parse(res)
 				$("#modal-gudang").html(data.html)
 				$(".modal-open").css({"padding-right": "0"})
+			}
+		})
+	}
+
+	function lapOSGenStok() {
+		$(".tab_general").html('')
+		$.ajax({
+			url: '<?php echo base_url('Laporan/lapOSGenStok') ?>',
+			type: "POST",
+			success: function(res) {
+				data = JSON.parse(res)
+				$(".tab_general").html(data.html)
+				swal.close()
 			}
 		})
 	}

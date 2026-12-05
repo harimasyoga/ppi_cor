@@ -3750,6 +3750,102 @@ class M_transaksi extends CI_Model
 		];
 	}
 
+	function btnStokDev()
+	{
+		$id_dev = $_POST["id_dev"];
+		$t_qty = $_POST["t_qty"];
+		$dNow = date('Y-m-d');
+
+		$sys = $this->db->query("SELECT*FROM trs_dev_sys WHERE id_dev='$id_dev'")->row();
+		$produk = $this->db->query("SELECT id_mnl FROM m_produk WHERE id_produk='$sys->id_produk'")->row();
+		$cekGlobal = $this->db->query("SELECT*FROM m_gudang_v3 g WHERE g.id_pelanggan='0' AND g.id_produk='$produk->id_mnl' ORDER BY id DESC LIMIT 1")->row();
+		$cekGudang = $this->db->query("SELECT g.* FROM m_gudang_v3 g
+		INNER JOIN (
+		SELECT id_produk, id_pelanggan, MAX(tgl) AS max_tgl, MAX(id) AS max_id FROM m_gudang_v3 WHERE stat_s='On'
+		GROUP BY id_produk
+		) sub ON g.id_produk=sub.id_produk AND g.id_pelanggan=sub.id_pelanggan AND g.tgl=sub.max_tgl AND g.id=sub.max_id
+		WHERE g.id_pelanggan='$sys->id_pelanggan' AND g.id_produk='$sys->id_produk' AND g.stat_s='On'");
+
+		$sys2 = $this->db->query("SELECT SUM(d.qty_plan) AS qty_plan FROM trs_dev_sys d
+		INNER JOIN trs_po_detail p ON d.id_po_header=p.id
+		WHERE d.id_produk='$sys->id_produk' AND d.eta='$sys->eta' AND p.status='Approve'");
+		($sys2->num_rows() == 0) ? $sys22 = 0 : $sys22 = $sys2->row()->qty_plan;
+
+		if($t_qty == "" || $t_qty == 0 || $t_qty < 0){
+			$data = false;
+			$msg = 'CEK QTY INPUT!';
+		}else if($t_qty > $sys22){
+			$data = false;
+			$msg = 'QTY INPUT STOK LEBIH DARI QTY PLAN!';
+		}else{
+
+			// CEK QTY
+			$cekGDTuan = $this->db->query("SELECT t.* FROM m_gudang_tuan t
+			INNER JOIN trs_dev_sys s ON t.id_dev=s.id_dev
+			WHERE s.eta BETWEEN '$dNow' AND '9999-01-01' AND t.id_mnl='$produk->id_mnl'
+			GROUP BY t.id_dev,t.id_pelanggan,t.id_produk");
+			if($cekGDTuan->num_rows() != 0){
+				$qtyA = 0;
+				foreach($cekGDTuan->result() as $r){
+					$qtyA += $r->qty;
+				}
+				$tambahQTY = $qtyA + $t_qty;
+			}else{
+				$tambahQTY = $t_qty;
+			}
+
+			$tuan = [
+				'id_dev' => $sys->id_dev,
+				'id_gdv3' => '',
+				'id_pelanggan' => $sys->id_pelanggan,
+				'id_produk' => $sys->id_produk,
+				'id_mnl' => $produk->id_mnl,
+				'qty' => $t_qty,
+				'stat_t' => 'On',
+				'created_at' => date('Y-m-d H:i:s'),
+				'created_by' => $this->username,
+			];
+
+			// INSERT
+			if($tambahQTY <= $cekGlobal->stok_akhir){
+				$tuan = $this->db->insert("m_gudang_tuan", $tuan);
+				if($tuan){
+					($cekGudang != null && ($cekGudang->row()->tgl >= $sys->eta)) ? $tgLL = $cekGudang->row()->tgl : $tgLL = $sys->eta;
+					$gdgd = [
+						'id_pelanggan' => $sys->id_pelanggan,
+						'id_produk' => $sys->id_produk,
+						'tgl' => $tgLL,
+						'stok_awal' => 0,
+						'in' => $tambahQTY,
+						'in_rtr' => 0,
+						'out' => 0,
+						'out_rtr' => 0,
+						'stok_akhir' => $tambahQTY,
+						'ket' => '',
+						'stat_s' => 'On',
+						'created_at' => date('Y-m-d H:i:s'),
+						'created_by' => $this->username,
+					];
+					$data = $this->db->insert("m_gudang_v3", $gdgd);
+				}
+				$msg = 'BERHASIL!';
+			}else{
+				$data = false;
+				$msg = 'QTY LEBIH DARI STOK!';
+			}
+		}
+
+		return [
+			'data' => $data,
+			'msg' => $msg,
+			'sys' => $sys,
+			'produk' => $produk,
+			'cekGlobal' => $cekGlobal,
+			'cekGudang' => $cekGudang->row(),
+			'tambahQTY' => $tambahQTY,
+		];
+	}
+
 	function pilihDSRinc()
 	{
 		$urut = $_POST["urut"]; // plan
