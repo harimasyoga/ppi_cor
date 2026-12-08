@@ -209,7 +209,7 @@ class Laporan extends CI_Controller
 		GROUP BY s.nm_sales,s.id_sales");
 
 		if($sales->num_rows() != 0){
-			$html .= '<table style="color:#000;border-collapse: collapse">';
+			$html .= '<table style="margin-top:6px;color:#000;border-collapse: collapse">';
 				$html .= '<tr>
 					<td style="background:#ccc;padding:5px;border:1px solid #aaa;font-weight:bold">SALES / ITEM / CUSTOMER / NO.PO</td>
 					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">STOK <span style="font-size:13px;font-style:italic">(pcs)</span></td>
@@ -226,16 +226,8 @@ class Laporan extends CI_Controller
 					INNER JOIN m_produk_mnl l ON i.id_mnl=l.id_mnl
 					INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
 					INNER JOIN m_sales s ON c.id_sales=s.id_sales
-					WHERE p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$s->id_sales'
-					GROUP BY l.kat_mnl,l.nm_produk_mnl,l.uk_box_mnl,l.uk_sheet_mnl,l.flute_mnl,l.id_mnl
-					UNION
-					SELECT s.id_sales,p.id_pelanggan,l.* FROM trs_po p
-					INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
-					INNER JOIN m_produk i ON d.id_produk=i.id_produk
-					INNER JOIN m_produk_mnl l ON i.id_mnl=l.id_mnl
-					INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
-					INNER JOIN m_sales s ON c.id_sales=s.id_sales
-					WHERE p.status='Close' AND c.id_sales='$s->id_sales' AND DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) IN ('-1', '-2', '-3', '-4', '-5', '-6', '-7', '-8', '-9', '-10', '-11', '-12', '-13', '-14')
+					WHERE (p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$s->id_sales') OR
+					(p.status='Close' AND c.id_sales='$s->id_sales' AND DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) IN ('-1', '-2', '-3', '-4', '-5', '-6', '-7', '-8', '-9', '-10', '-11', '-12', '-13', '-14'))
 					GROUP BY l.kat_mnl,l.nm_produk_mnl,l.uk_box_mnl,l.uk_sheet_mnl,l.flute_mnl,l.id_mnl");
 					$sStok = 0;
 					if($produk->num_rows() != 0){
@@ -245,6 +237,7 @@ class Laporan extends CI_Controller
 						}
 					}
 					($sStok == 0) ? $iStok77 = '-' : $iStok77 = number_format($sStok,0,',','.');
+					$allSTOK += $sStok;
 
 					$sl0++;
 					$sIds = 'ss'.$sl0.'-'.$s->id_sales;
@@ -276,18 +269,28 @@ class Laporan extends CI_Controller
 							// STOK
 							$qq3 = $this->db->query("SELECT*FROM m_gudang_v3 g WHERE g.id_pelanggan='0' AND g.id_produk='$p->id_mnl' AND g.stat_s='On' ORDER BY g.tgl DESC, g.id DESC LIMIT 1");
 							($qq3->num_rows() == 0) ? $iStok = '-' : $iStok = number_format($qq3->row('stok_akhir'),0,',','.');
-							// ($qq3->num_rows() == 0) ? $bStok = '-' : $bStok = number_format($qq3->row('stok_akhir') * $p->berat_bersih,0,',','.');
+
+							// JIKA DATA STOK LEBIH BANYAK DARI OS
+							if($qq3->num_rows() > 0){
+								$btnDtlGDCor = ' <button type="button" class="btn btn-sm" style="padding:0" onclick="rincianGDCor('."'".$p->id_mnl."'".', '."'G'".')"><i class="fas fa-info-circle" style="color:#0d6efd"></i></button>';
+							}else{
+								$btnDtlGDCor = '';
+							}
 
 							$lIdl = 'mnl'.$sl0.$ss0.'-'.$p->id_mnl;
 							$html .= '<tr class="tr11 t11'.$sIds.'" style="vertical-align:top;display:none">
 								<td style="background:#ddd;font-weight:bold;border:1px solid #aaa;padding:5px 5px 5px 15px">
 									<input type="hidden" id="ts22" value="">
-									<button class="btn btn-xs ab22 b22-'.$lIdl.' btn-info" style="padding:1px 5px" onclick="btnPiuCustomer2('."'".$lIdl."'".')">
-										<i style="font-size:8px" class="fas af22 f22-'.$lIdl.' fa-plus"></i>
-									</button>
-									'.$dv1.$txtKET.$p->nm_produk_mnl.$dv2.'
+									<div style="display:flex">
+										<div style="padding-right:5px">
+											<button class="btn btn-xs ab22 b22-'.$lIdl.' btn-info" style="padding:1px 5px" onclick="btnPiuCustomer2('."'".$lIdl."'".')">
+												<i style="font-size:8px" class="fas af22 f22-'.$lIdl.' fa-plus"></i>
+											</button>
+										</div>
+										'.$dv1.$txtKET.$p->nm_produk_mnl.$dv2.'
+									</div>
 								</td>
-								<td style="background:#ddd;border:1px solid #aaa;padding:5px;text-align:right">'.$iStok.'</td>
+								<td style="background:#ddd;border:1px solid #aaa;padding:5px;text-align:right">'.$iStok.$btnDtlGDCor.'</td>
 							</tr>';
 
 							// TAMPILKAN DATA CUSTOMER
@@ -296,21 +299,13 @@ class Laporan extends CI_Controller
 							INNER JOIN m_produk i ON d.id_produk=i.id_produk
 							INNER JOIN m_produk_mnl l ON i.id_mnl=l.id_mnl
 							INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
-							WHERE p.status='Approve' AND p.status_kiriman='Open' AND l.id_mnl='$p->id_mnl' AND c.id_sales='$p->id_sales'
-							GROUP BY c.nm_pelanggan,c.attn,p.id_pelanggan
-							UNION
-							SELECT l.id_mnl,c.* FROM trs_po p
-							INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
-							INNER JOIN m_produk i ON d.id_produk=i.id_produk
-							INNER JOIN m_produk_mnl l ON i.id_mnl=l.id_mnl
-							INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
-							WHERE p.status='Close' AND l.id_mnl='$p->id_mnl' AND c.id_sales='$p->id_sales' AND DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) IN ('-1', '-2', '-3', '-4', '-5', '-6', '-7', '-8', '-9', '-10', '-11', '-12', '-13', '-14')
-							GROUP BY c.nm_pelanggan,c.attn,p.id_pelanggan
-							");
+							WHERE (p.status='Approve' AND p.status_kiriman='Open' AND l.id_mnl='$p->id_mnl' AND c.id_sales='$p->id_sales') OR
+							(p.status='Close' AND l.id_mnl='$p->id_mnl' AND c.id_sales='$p->id_sales' AND DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) IN ('-1', '-2', '-3', '-4', '-5', '-6', '-7', '-8', '-9', '-10', '-11', '-12', '-13', '-14'))
+							GROUP BY c.nm_pelanggan,c.attn,p.id_pelanggan");
 							$pp0 = rand(0,100);
 							foreach($gCust->result() as $c){
 								$pp0++;
-								($c->attn == "-" || $c->attn == "") ? $atZ = '' : $atZ = '<div style="padding-left:25px">'.$c->attn.'</div>';
+								($c->attn == "-" || $c->attn == "") ? $atZ = '' : $atZ = '<div style="padding-left:22px">'.$c->attn.'</div>';
 								$pIdp = 'cst'.$sl0.$ss0.$pp0.'-'.$c->id_mnl.'-'.'-'.$c->id_pelanggan;
 								$html .= '<tr class="tr22 c22'.$lIdl.'" style="vertical-align:top;display:none">
 									<td style="border:1px solid #aaa;padding:5px 5px 5px 25px">
@@ -372,6 +367,13 @@ class Laporan extends CI_Controller
 							}
 						}
 					}
+				}
+				// total
+				if($sales->num_rows() > 1){
+					$html .= '<tr>
+						<td style="background:#ccc;padding:5px;border:1px solid #aaa"></td>
+						<td style="background:#ccc;padding:5px;border:1px solid #aaa;font-weight:bold;text-align:right">'.number_format($allSTOK,0,',','.').'</td>
+					</tr>';
 				}
 
 			$html .= '</table>';
@@ -670,7 +672,7 @@ class Laporan extends CI_Controller
 							GROUP BY i.kategori,i.nm_produk,i.ukuran,i.ukuran_sheet,i.flute,i.id_produk");
 							// JIKA DATA STOK LEBIH BANYAK DARI OS
 							if($qq2->num_rows() > 0){
-								$btnDtlGDCor = ' <button type="button" class="btn btn-sm" style="padding:0" onclick="rincianGDCor('."'".$r->id_pelanggan."'".')"><i class="fas fa-info-circle" style="color:#0d6efd"></i></button>';
+								$btnDtlGDCor = ' <button type="button" class="btn btn-sm" style="padding:0" onclick="rincianGDCor('."'".$r->id_pelanggan."'".', '."'C'".')"><i class="fas fa-info-circle" style="color:#0d6efd"></i></button>';
 							}else{
 								$btnDtlGDCor = '';
 							}
@@ -922,6 +924,7 @@ class Laporan extends CI_Controller
 	function rincianGDCor()
 	{
 		$id_pelanggan = $_POST["id_pelanggan"];
+		$opsi = $_POST["opsi"];
 		$html = '';
 
 		$html .= '<table class="table table-bordered table-striped" style="margin:0;border:0;color:#000">
@@ -943,11 +946,27 @@ class Laporan extends CI_Controller
 				<th style="text-align:center;padding:6px 20px">KETERANGAN</th>
 			</tr>';
 
-			$gudang = $this->db->query("SELECT*FROM m_gudang_v3 g
-			INNER JOIN m_produk p ON g.id_produk=p.id_produk AND g.id_pelanggan=p.no_customer
-			WHERE g.id_pelanggan='$id_pelanggan' AND g.stat_s='On'
-			GROUP BY g.id_pelanggan,g.id_produk
-			ORDER BY p.kategori,p.nm_produk");
+			if($opsi == 'G'){
+				$gudang = $this->db->query("SELECT g.*,
+					i.kat_mnl AS kategori,
+					i.uk_box_mnl AS ukuran,
+					i.uk_sheet_mnl AS ukuran_sheet,
+					i.nm_produk_mnl AS nm_produk,
+					i.id_mnl AS id_produk,
+					i.flute_mnl AS flute,
+					CAST('0' AS UNSIGNED) AS berat_bersih
+				FROM m_gudang_v3 g
+				INNER JOIN m_produk_mnl i ON g.id_produk=i.id_mnl
+				WHERE g.id_pelanggan='0' AND g.id_produk='$id_pelanggan' AND g.stat_s='On'
+				GROUP BY g.id_pelanggan,g.id_produk
+				ORDER BY i.kat_mnl,i.nm_produk_mnl");
+			}else{
+				$gudang = $this->db->query("SELECT*FROM m_gudang_v3 g
+				INNER JOIN m_produk p ON g.id_produk=p.id_produk AND g.id_pelanggan=p.no_customer
+				WHERE g.id_pelanggan='$id_pelanggan' AND g.stat_s='On'
+				GROUP BY g.id_pelanggan,g.id_produk
+				ORDER BY p.kategori,p.nm_produk");
+			}
 
 			$i = 0;
 			$sumStokAkhir = 0;
@@ -987,8 +1006,9 @@ class Laporan extends CI_Controller
 				INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
 				WHERE p.status!='Close' AND p.status_kiriman='Open' AND p.id_pelanggan='$id_pelanggan' AND d.id_produk='$r->id_produk'
 				GROUP BY p.status DESC,p.tgl_po,p.kode_po");
-				($cekPO->num_rows() != 0) ? $infoPO = '<button type="button" class="btn btn-sm" style="padding:0" disabled><i class="fas fa-info-circle" style="color:#0d6efd"></i></button> ' : $infoPO = '';
-				
+				($cekPO->num_rows() != 0 && $opsi == 'C') ? $infoPO = '<button type="button" class="btn btn-sm" style="padding:0" disabled><i class="fas fa-info-circle" style="color:#0d6efd"></i></button> ' : $infoPO = '';
+				($opsi == 'C') ? $kt2 = $this->m_fungsi->kualitas($r->kualitas, $r->flute) : $kt2 = '-';
+
 				$html .= '<tr style="vertical-align:top">
 					<td style="padding:6px;text-align:center">'.$i.'</td>
 					<td style="padding:6px">'.$dv1.$infoPO.$kat.$r->nm_produk.$dv2.'</td>
@@ -996,7 +1016,7 @@ class Laporan extends CI_Controller
 					<td style="padding:6px">'.$upDt.'</td>
 					<td style="padding:6px;text-align:center">'.strtolower($uk).'</td>
 					<td style="padding:6px;text-align:center">'.$r->flute.'</td>
-					<td style="padding:6px;text-align:center">'.$this->m_fungsi->kualitas($r->kualitas, $r->flute).'</td>
+					<td style="padding:6px;text-align:center">'.$kt2.'</td>
 					<td style="padding:6px;text-align:right">'.$vSa.'</td>
 					<td style="padding:6px;text-align:right">'.$vIn2.'</td>
 					<td style="padding:6px;text-align:right">'.$vInRtr.'</td>
@@ -1008,12 +1028,14 @@ class Laporan extends CI_Controller
 				</tr>';
 			}
 			// TOTAL
-			$html .= '<tr>
-				<td style="padding:6px;text-align:right;font-weight:bold" colspan="12">TOTAL</td>
-				<td style="padding:6px;text-align:right;font-weight:bold">'.number_format($sumStokAkhir).'</td>
-				<td style="padding:6px;text-align:right;font-weight:bold">'.number_format($sumTonase).'</td>
-				<td style="padding:6px"></td>
-			</tr>';
+			if($gudang->num_rows() > 1){
+				$html .= '<tr>
+					<td style="padding:6px;text-align:right;font-weight:bold" colspan="12">TOTAL</td>
+					<td style="padding:6px;text-align:right;font-weight:bold">'.number_format($sumStokAkhir).'</td>
+					<td style="padding:6px;text-align:right;font-weight:bold">'.number_format($sumTonase).'</td>
+					<td style="padding:6px"></td>
+				</tr>';
+			}
 		$html .= '</table>';
 
 		echo json_encode(array(
