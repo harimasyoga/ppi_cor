@@ -28,12 +28,12 @@
 							<div class="tab_laporan"></div>
 						</div>
 					</div>
-					<!-- <div class="card-body" style="padding:12px 6px">
+					<div class="card-body" style="padding:12px 6px">
 						<button type="button" class="btn btn-primary btn-sm" onclick="lapOSGenStok()" title="LOAD GENERAL STOK"><i class="fas fa-spinner"></i>&nbsp&nbsp<b>LOAD GENERAL STOK</b></button>
 						<div style="overflow:auto;white-space:nowrap">
 							<div class="tab_general"></div>
 						</div>
-					</div> -->
+					</div>
 				</div>
 			</div>
 		</section>
@@ -344,6 +344,61 @@
 			$(".f3-" + i).removeClass("fa-plus").addClass("fa-minus")
 			$("#ts3").val(i)
 			$(".n" + i).show()
+		}
+	}
+
+	function btnPiuSales2(i) {
+		$(".tr11").hide()
+		$(".tr22").hide()
+		$(".tr33").hide()
+		$("#ts22").val("")
+		$(".ab11").removeClass("btn-warning").addClass("btn-success")
+		$(".af11").removeClass("fa-minus").addClass("fa-plus")
+		$(".ab22").removeClass("btn-secondary").addClass("btn-info")
+		$(".af22").removeClass("fa-minus").addClass("fa-plus")
+		$(".ab33").removeClass("btn-secondary").addClass("btn-info")
+		$(".af33").removeClass("fa-minus").addClass("fa-plus")
+		let ts1 = $("#ts11").val()
+		if (ts1 == i) {
+			$("#ts11").val("")
+		} else {
+			$(".b11-" + i).removeClass("btn-success").addClass("btn-warning")
+			$(".f11-" + i).removeClass("fa-plus").addClass("fa-minus")
+			$("#ts11").val(i)
+			$(".t11" + i).show()
+		}
+	}
+
+	function btnPiuCustomer2(i) {
+		$(".tr22").hide()
+		$(".tr33").hide()
+		$(".ab22").removeClass("btn-secondary").addClass("btn-info")
+		$(".af22").removeClass("fa-minus").addClass("fa-plus")
+		$(".ab33").removeClass("btn-secondary").addClass("btn-info")
+		$(".af33").removeClass("fa-minus").addClass("fa-plus")
+		let ts2 = $("#ts22").val()
+		if (ts2 == i) {
+			$("#ts22").val("")
+		} else {
+			$(".b22-" + i).removeClass("btn-info").addClass("btn-secondary")
+			$(".f22-" + i).removeClass("fa-plus").addClass("fa-minus")
+			$("#ts22").val(i)
+			$(".c22" + i).show()
+		}
+	}
+
+	function btnPiuProduk2(i) {
+		$(".tr33").hide()
+		$(".ab33").removeClass("btn-secondary").addClass("btn-info")
+		$(".af33").removeClass("fa-minus").addClass("fa-plus")
+		let ts3 = $("#ts33").val()
+		if (ts3 == i) {
+			$("#ts33").val("")
+		} else {
+			$(".b33-" + i).removeClass("btn-info").addClass("btn-secondary")
+			$(".f33-" + i).removeClass("fa-plus").addClass("fa-minus")
+			$("#ts33").val(i)
+			$(".n33" + i).show()
 		}
 	}
 
