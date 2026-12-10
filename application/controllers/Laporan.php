@@ -170,6 +170,45 @@ class Laporan extends CI_Controller
 		]);
 	}
 
+	function lapOSDefisit()
+	{
+		$html = '';
+		
+		$id_sales = $this->session->userdata('id_sales');
+		($id_sales == '' || $id_sales == null) ? $wIdSls = "" : $wIdSls = "AND s.id_sales='$id_sales'";
+
+		$sales = $this->db->query("SELECT s.nm_sales,s.id_sales FROM trs_po p
+		INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+		INNER JOIN m_sales s ON c.id_sales=s.id_sales
+		WHERE p.status='Approve' AND p.status_kiriman='Open' $wIdSls
+		GROUP BY s.nm_sales,s.id_sales
+		UNION
+		SELECT s.nm_sales,s.id_sales FROM trs_po p
+		INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+		INNER JOIN m_sales s ON c.id_sales=s.id_sales
+		WHERE p.status='Close' AND DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) IN ('-1', '-2', '-3', '-4', '-5', '-6', '-7', '-8', '-9', '-10', '-11', '-12', '-13', '-14') $wIdSls
+		GROUP BY s.nm_sales,s.id_sales");
+
+		if($sales->num_rows() != 0){
+			$html .= '<table style="color:#000;border-collapse: collapse">';
+				$html .= '<tr>
+					<td style="background:#ccc;padding:5px;border:1px solid #aaa;font-weight:bold" colspan="5">SALES / WILAYAH / CUSTOMER / ITEM / NO.PO</td>
+					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">STOK <span style="font-size:13px;font-style:italic">(pcs)</span></td>
+					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">STOK <span style="font-size:13px;font-style:italic">(kg)</span></td>
+					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">OS <span style="font-size:13px;font-style:italic">(pcs)</span></td>
+					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">OS <span style="font-size:13px;font-style:italic">(kg)</span></td>
+					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">OS Unplanned <span style="font-size:13px;font-style:italic">(pcs)</span></td>
+					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">OS Unplanned <span style="font-size:13px;font-style:italic">(kg)</span></td>
+					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">Unplanned <span style="font-size:13px;font-style:italic">(%)</span></td>
+				</tr>';
+			$html .= '</table>';
+		}
+
+		echo json_encode(array(
+			'html' => $html,
+		));
+	}
+
 	function lapOSGenStok()
 	{
 		$html = '';
@@ -390,6 +429,18 @@ class Laporan extends CI_Controller
 		($id_sales == '' || $id_sales == null) ? $wIdSls = "" : $wIdSls = "AND s.id_sales='$id_sales'";
 		// ($id_sales == '' || $id_sales == null) ? $wIdSls = "AND s.id_sales='13'" : $wIdSls = "AND s.id_sales='$id_sales'";
 		$html = '';
+
+		$dateNOW = date('Y-m-d');
+		$updateStokGlobal = $this->db->query("SELECT r.stat_s FROM m_gudang_v3 r
+		INNER JOIN m_produk i ON r.id_produk=i.id_produk
+		WHERE i.id_mnl IS NOT NULL AND r.stat_s='On' AND r.tgl < '$dateNOW'
+		GROUP BY r.stat_s;");
+		if($updateStokGlobal->num_rows() != 0){
+			$this->db->query("UPDATE m_gudang_v3 r 
+			INNER JOIN m_produk i ON r.id_produk=i.id_produk
+			SET r.stat_s='Off'
+			WHERE i.id_mnl IS NOT NULL AND r.stat_s='On' AND r.tgl < '$dateNOW'");
+		}
 
 		$sales = $this->db->query("SELECT s.nm_sales,s.id_sales FROM trs_po p
 		INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan

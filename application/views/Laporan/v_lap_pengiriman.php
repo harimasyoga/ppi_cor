@@ -31,9 +31,17 @@
 							<div class="tab_general"></div>
 						</div>
 					</div>
-					<div class="card-body" style="padding:12px 6px">
+					<div class="card-body" style="padding:12px 6px 0">
 						<div style="overflow:auto;white-space:nowrap">
 							<div class="tab_laporan"></div>
+						</div>
+					</div>
+					<div class="card-body" style="padding:12px 6px">
+						<div class="btn-lgd">
+							<button type="button" class="btn btn-primary btn-sm" onclick="lapOSDefisit()" title="LOAD DEFISIT PLAN DELIVERY"><i class="fas fa-spinner"></i>&nbsp&nbsp<b>DEFISIT PLAN DELIVERY</b></button>
+						</div>
+						<div style="overflow:auto;white-space:nowrap">
+							<div class="tab_defisit"></div>
 						</div>
 					</div>
 				</div>
@@ -258,6 +266,28 @@
 		})
 	}
 
+	function lapOSDefisit() {
+		$(".tab_defisit").html('')
+		$(".btn-lgd").html('')
+		$.ajax({
+			url: '<?php echo base_url('Laporan/lapOSDefisit') ?>',
+			type: "POST",
+			success: function(res) {
+				data = JSON.parse(res)
+				$(".tab_defisit").html(data.html)
+				if(data.html != ''){
+					$(".btn-lgd").html('<button type="button" class="btn btn-danger btn-sm" onclick="closeOSDefisit()" title="CLOSE"><b>CLOSE</b></button>')
+					swal.close()
+				}
+			}
+		})
+	}
+
+	function closeOSDefisit(){
+		$(".tab_defisit").html('')
+		$(".btn-lgd").html('<button type="button" class="btn btn-primary btn-sm" onclick="lapOSDefisit()" title="LOAD DEFISIT PLAN DELIVERY"><i class="fas fa-spinner"></i>&nbsp&nbsp<b>DEFISIT PLAN DELIVERY</b></button>')
+	}
+
 	function closeOSGenStok(){
 		$(".tab_general").html('')
 		$(".btn-lgs").html('<button type="button" class="btn btn-primary btn-sm" onclick="lapOSGenStok()" title="LOAD GENERAL STOK"><i class="fas fa-spinner"></i>&nbsp&nbsp<b>GENERAL STOK</b></button>')
@@ -420,6 +450,61 @@
 			$(".f33-" + i).removeClass("fa-plus").addClass("fa-minus")
 			$("#ts33").val(i)
 			$(".n33" + i).show()
+		}
+	}
+
+	function btnP1(i) {
+		$(".tr111").hide()
+		$(".tr222").hide()
+		$(".tr333").hide()
+		$("#ts222").val("")
+		$(".ab111").removeClass("btn-warning").addClass("btn-success")
+		$(".af111").removeClass("fa-minus").addClass("fa-plus")
+		$(".ab222").removeClass("btn-secondary").addClass("btn-info")
+		$(".af222").removeClass("fa-minus").addClass("fa-plus")
+		$(".ab333").removeClass("btn-secondary").addClass("btn-info")
+		$(".af333").removeClass("fa-minus").addClass("fa-plus")
+		let ts1 = $("#ts111").val()
+		if (ts1 == i) {
+			$("#ts111").val("")
+		} else {
+			$(".b111-" + i).removeClass("btn-success").addClass("btn-warning")
+			$(".f111-" + i).removeClass("fa-plus").addClass("fa-minus")
+			$("#ts111").val(i)
+			$(".t111" + i).show()
+		}
+	}
+
+	function btnP2(i) {
+		$(".tr222").hide()
+		$(".tr333").hide()
+		$(".ab222").removeClass("btn-secondary").addClass("btn-info")
+		$(".af222").removeClass("fa-minus").addClass("fa-plus")
+		$(".ab333").removeClass("btn-secondary").addClass("btn-info")
+		$(".af333").removeClass("fa-minus").addClass("fa-plus")
+		let ts2 = $("#ts222").val()
+		if (ts2 == i) {
+			$("#ts222").val("")
+		} else {
+			$(".b222-" + i).removeClass("btn-info").addClass("btn-secondary")
+			$(".f222-" + i).removeClass("fa-plus").addClass("fa-minus")
+			$("#ts222").val(i)
+			$(".c222" + i).show()
+		}
+	}
+
+	function btnP3(i) {
+		$(".tr333").hide()
+		$(".ab333").removeClass("btn-secondary").addClass("btn-info")
+		$(".af333").removeClass("fa-minus").addClass("fa-plus")
+		let ts3 = $("#ts333").val()
+		if (ts3 == i) {
+			$("#ts333").val("")
+		} else {
+			$(".b333-" + i).removeClass("btn-info").addClass("btn-secondary")
+			$(".f333-" + i).removeClass("fa-plus").addClass("fa-minus")
+			$("#ts333").val(i)
+			$(".n333" + i).show()
 		}
 	}
 

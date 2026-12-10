@@ -4,16 +4,12 @@
 	<section class="content-header">
 		<div class="container-fluid">
 			<div class="row mb-2">
+				<div class="col-sm-6"></div>
 				<div class="col-sm-6">
-					<!-- <h1><b>Data Master</b></h1> -->
-				</div>
-				<div class="col-sm-6">
-					<ol class="breadcrumb float-sm-right">
-						<!-- <li class="breadcrumb-item active"><a href="#"><?= $judul ?></a></li> -->
-					</ol>
+					<ol class="breadcrumb float-sm-right"></ol>
 				</div>
 			</div>
-		</div><!-- /.container-fluid -->
+		</div>
 	</section>
 
 	<!-- Main content -->
@@ -21,8 +17,7 @@
 		<!-- Default box -->
 		<div class="card">
 			<div class="card-header" style="font-family:Cambria">
-				<h3 class="card-title" style="color:#4e73df;"><b><?= $judul ?></b></h3>
-
+				<h3 class="card-title" style="color:#4e73df;"><b>Master Pelanggan</b></h3>
 				<div class="card-tools">
 					<button type="button" class="btn btn-tool" data-card-widget="collapse" data-toggle="tooltip" title="Collapse">
 						<i class="fas fa-minus"></i></button>
@@ -87,13 +82,13 @@
 					<div class="col-sm-10">
 						<input type="hidden" class="form-control" id="idx">
 						<input type="hidden" class="form-control" id="no_pelanggan">
-						<input type="text" class="form-control" id="nm_pelanggan" placeholder="NAMA PELANGGAN" autocomplete="off" maxlength="50">
+						<input type="text" class="form-control" id="nm_pelanggan" placeholder="NAMA PELANGGAN" autocomplete="off" maxlength="100" oninput="this.value = this.value.toUpperCase()">
 					</div>
 				</div>
 				<div class="form-group row">
 					<label class="col-sm-2 col-form-label">ATTN</label>
 					<div class="col-sm-10">
-						<input type="text" class="form-control" id="attn" placeholder="ATAS NAMA" autocomplete="off" maxlength="50">
+						<input type="text" class="form-control" id="attn" placeholder="ATAS NAMA" autocomplete="off" maxlength="100" oninput="this.value = this.value.toUpperCase()">
 					</div>
 				</div>
 				<div class="form-group row">
@@ -144,25 +139,25 @@
 				<div class="form-group row">
 					<label class="col-sm-2 col-form-label">KODE POS</label>
 					<div class="col-sm-10">
-						<input type="text" class="form-control" id="kode_pos" placeholder="-" autocomplete="off" maxlength="10">
+						<input type="text" class="form-control" id="kode_pos" placeholder="-" autocomplete="off" maxlength="10" oninput="this.value = this.value.toUpperCase()">
 					</div>
 				</div>
 				<div class="form-group row">
 					<label class="col-sm-2 col-form-label">NO TELP. / NO. HP</label>
 					<div class="col-sm-10">
-						<input type="text" class="form-control" id="no_telp" placeholder="-" autocomplete="off" maxlength="16">
+						<input type="text" class="form-control" id="no_telp" placeholder="-" autocomplete="off" maxlength="16" oninput="this.value = this.value.toUpperCase()">
 					</div>
 				</div>
 				<div class="form-group row">
 					<label class="col-sm-2 col-form-label">FAX</label>
 					<div class="col-sm-10">
-						<input type="text" class="form-control" id="fax" placeholder="-" autocomplete="off" maxlength="25">
+						<input type="text" class="form-control" id="fax" placeholder="-" autocomplete="off" maxlength="25" oninput="this.value = this.value.toUpperCase()">
 					</div>
 				</div>
 				<div class="form-group row">
 					<label class="col-sm-2 col-form-label">TOP</label>
 					<div class="col-sm-10">
-						<input type="text" class="form-control" id="top" placeholder="-" autocomplete="off" maxlength="4">
+						<input type="text" class="form-control" id="top" placeholder="-" autocomplete="off" maxlength="4" oninput="this.value = this.value.toUpperCase()">
 					</div>
 				</div>
 				<!-- DAFTAR ALAMAT -->
@@ -379,29 +374,23 @@
 
 	function simpan() {
 		$("#btn-simpan").prop("disabled", true);
-		idx = $("#idx").val();
-		id_pelanggan = $("#no_pelanggan").val();
-		id_sales = $("#id_sales").val();
-		nm_pelanggan = $("#nm_pelanggan").val();
-		kode_lama = $("#kode_lama").val();
-		kode_pelanggan = $("#kode_pelanggan").val();
-		attn = $("#attn").val();
-		alamat = $("textarea#alamat").val();
-		alamat_kirim = $("textarea#alamat_kirim").val();
-		provinsi = $("#provinsi").val();
-		kota_kab = $("#kota_kab").val();
-		kecamatan = $("#kecamatan").val();
-		kelurahan = $("#kelurahan").val();
-		kode_pos = $("#kode_pos").val();
-		fax = $("#fax").val();
-		top1 = $("#top").val();
-		no_telp = $("#no_telp").val();
-
-		if ( nm_pelanggan == "" || id_sales == "" || kode_pelanggan == "" || attn == "" || alamat == "" || alamat_kirim == "" || kode_pos == "" || fax == "" || top1 == "" || no_telp == "") {
-			swal("HARAP LENGKAPI FORM!", "", "info")
-			$("#btn-simpan").prop("disabled", false);
-			return;
-		}
+		let idx = $("#idx").val();
+		let id_pelanggan = $("#no_pelanggan").val();
+		let id_sales = $("#id_sales").val();
+		let nm_pelanggan = $("#nm_pelanggan").val();
+		let kode_lama = $("#kode_lama").val();
+		let kode_pelanggan = $("#kode_pelanggan").val();
+		let attn = $("#attn").val();
+		let alamat = $("textarea#alamat").val();
+		let alamat_kirim = $("textarea#alamat_kirim").val();
+		let provinsi = $("#provinsi").val();
+		let kota_kab = $("#kota_kab").val();
+		let kecamatan = $("#kecamatan").val();
+		let kelurahan = $("#kelurahan").val();
+		let kode_pos = $("#kode_pos").val();
+		let fax = $("#fax").val();
+		let top1 = $("#top").val();
+		let no_telp = $("#no_telp").val();
 
 		$.ajax({
 			url: '<?php echo base_url(); ?>/Master/Insert/'+status,
@@ -524,7 +513,6 @@
 				htmlProv += `<option value="${r.prov_id}" data-nama="${r.prov_name}">${r.prov_name}</option>`
 			}
 			$("#provinsi").html(htmlProv)
-
 			$("#kota_kab").prop("disabled", true).html(`<option value="${(data.wilayah.kab === null) ? 0 : data.wilayah.kab}" data-nama="${(data.wilayah.kab_name === null) ? "PILIH" : data.wilayah.kab_name}">${(data.wilayah.kab_name === null) ? "PILIH" : data.wilayah.kab_name}</option>`)
 			$("#kecamatan").prop("disabled", true).html(`<option value="${(data.wilayah.kec === null) ? 0 : data.wilayah.kec}" data-nama="${(data.wilayah.kec_name === null) ? "PILIH" : data.wilayah.kec_name}">${(data.wilayah.kec_name === null) ? "PILIH" : data.wilayah.kec_name}</option>`)
 			$("#kelurahan").prop("disabled", true).html(`<option value="${(data.wilayah.kel === null) ? 0 : data.wilayah.kel}" data-nama="${(data.wilayah.kel_name === null) ? "PILIH" : data.wilayah.kel_name}">${(data.wilayah.kel_name === null) ? "PILIH" : data.wilayah.kel_name}</option>`)
