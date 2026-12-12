@@ -457,6 +457,7 @@
 		$(".tr111").hide()
 		$(".tr222").hide()
 		$(".tr333").hide()
+		$(".tr444").hide()
 		$("#ts222").val("")
 		$(".ab111").removeClass("btn-warning").addClass("btn-success")
 		$(".af111").removeClass("fa-minus").addClass("fa-plus")
@@ -478,10 +479,13 @@
 	function btnP2(i) {
 		$(".tr222").hide()
 		$(".tr333").hide()
+		$(".tr444").hide()
 		$(".ab222").removeClass("btn-secondary").addClass("btn-info")
 		$(".af222").removeClass("fa-minus").addClass("fa-plus")
 		$(".ab333").removeClass("btn-secondary").addClass("btn-info")
 		$(".af333").removeClass("fa-minus").addClass("fa-plus")
+		$(".ab444").removeClass("btn-secondary").addClass("btn-info")
+		$(".af444").removeClass("fa-minus").addClass("fa-plus")
 		let ts2 = $("#ts222").val()
 		if (ts2 == i) {
 			$("#ts222").val("")
@@ -495,8 +499,11 @@
 
 	function btnP3(i) {
 		$(".tr333").hide()
+		$(".tr444").hide()
 		$(".ab333").removeClass("btn-secondary").addClass("btn-info")
 		$(".af333").removeClass("fa-minus").addClass("fa-plus")
+		$(".ab444").removeClass("btn-secondary").addClass("btn-info")
+		$(".af444").removeClass("fa-minus").addClass("fa-plus")
 		let ts3 = $("#ts333").val()
 		if (ts3 == i) {
 			$("#ts333").val("")
@@ -505,6 +512,21 @@
 			$(".f333-" + i).removeClass("fa-plus").addClass("fa-minus")
 			$("#ts333").val(i)
 			$(".n333" + i).show()
+		}
+	}
+
+	function btnP4(i) {
+		$(".tr444").hide()
+		$(".ab444").removeClass("btn-secondary").addClass("btn-info")
+		$(".af444").removeClass("fa-minus").addClass("fa-plus")
+		let ts3 = $("#ts444").val()
+		if (ts3 == i) {
+			$("#ts444").val("")
+		} else {
+			$(".b444-" + i).removeClass("btn-info").addClass("btn-secondary")
+			$(".f444-" + i).removeClass("fa-plus").addClass("fa-minus")
+			$("#ts444").val(i)
+			$(".p444" + i).show()
 		}
 	}
 

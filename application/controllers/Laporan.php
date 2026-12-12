@@ -176,7 +176,7 @@ class Laporan extends CI_Controller
 		
 		$id_sales = $this->session->userdata('id_sales');
 		($id_sales == '' || $id_sales == null) ? $wIdSls = "" : $wIdSls = "AND s.id_sales='$id_sales'";
-
+		// SALES
 		$sales = $this->db->query("SELECT s.nm_sales,s.id_sales FROM trs_po p
 		INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
 		INNER JOIN m_sales s ON c.id_sales=s.id_sales
@@ -188,19 +188,150 @@ class Laporan extends CI_Controller
 		INNER JOIN m_sales s ON c.id_sales=s.id_sales
 		WHERE p.status='Close' AND DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) IN ('-1', '-2', '-3', '-4', '-5', '-6', '-7', '-8', '-9', '-10', '-11', '-12', '-13', '-14') $wIdSls
 		GROUP BY s.nm_sales,s.id_sales");
-
 		if($sales->num_rows() != 0){
 			$html .= '<table style="color:#000;border-collapse: collapse">';
 				$html .= '<tr>
-					<td style="background:#ccc;padding:5px;border:1px solid #aaa;font-weight:bold" colspan="5">SALES / WILAYAH / CUSTOMER / ITEM / NO.PO</td>
+					<td style="background:#ccc;padding:5px;border:1px solid #aaa;font-weight:bold" colspan="2">SALES / WILAYAH / CUSTOMER / ITEM / NO.PO</td>
 					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">STOK <span style="font-size:13px;font-style:italic">(pcs)</span></td>
 					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">STOK <span style="font-size:13px;font-style:italic">(kg)</span></td>
-					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">OS <span style="font-size:13px;font-style:italic">(pcs)</span></td>
-					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">OS <span style="font-size:13px;font-style:italic">(kg)</span></td>
-					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">OS Unplanned <span style="font-size:13px;font-style:italic">(pcs)</span></td>
-					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">OS Unplanned <span style="font-size:13px;font-style:italic">(kg)</span></td>
-					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">Unplanned <span style="font-size:13px;font-style:italic">(%)</span></td>
+					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">Defisit <span style="font-size:13px;font-style:italic">(pcs)</span></td>
+					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">Defisit <span style="font-size:13px;font-style:italic">(kg)</span></td>
+					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">Defisit <span style="font-size:13px;font-style:italic">(m³)</span></td>
 				</tr>';
+				$s0 = 0;
+				foreach($sales->result() as $s){
+					$s0++;
+					$s0s = 's-'.$s0.'-'.$s->id_sales;
+					$html .= '<tr class="tr0">
+						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px" colspan="2">
+							<input type="hidden" id="ts111" value="">
+							<button class="btn btn-xs ab111 b111-'.$s0s.' btn-success" style="padding:1px 5px" onclick="btnP1('."'".$s0s."'".')">
+								<i style="font-size:8px" class="fas af111 f111-'.$s0s.' fa-plus"></i>
+							</button>&nbsp
+							'.$s->nm_sales.'
+						</td>
+					</tr>';
+					// WILAYAH
+					$wilayah = $this->db->query("SELECT v.*,k.* FROM trs_po p
+					INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+					INNER JOIN m_provinsi v ON c.prov=v.prov_id
+					INNER JOIN m_kab k ON c.kab=k.kab_id
+					WHERE (p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$s->id_sales') OR
+					(p.status='Close' AND c.id_sales='$s->id_sales' AND DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) IN ('-1', '-2', '-3', '-4', '-5', '-6', '-7', '-8', '-9', '-10', '-11', '-12', '-13', '-14'))
+					GROUP BY v.prov_id,c.kab
+					ORDER BY v.prov_name,k.kab_name");
+					if($wilayah->num_rows() != 0){
+						$w0 = 0;
+						foreach($wilayah->result() as $w){
+							$w0++;
+							$w0w = 'w-'.$s0.'-'.$w0;
+							$html .= '<tr class="tr111 t111'.$s0s.'" style="vertical-align:top;display:none">
+								<td style="background:#ddd;font-weight:bold;border:1px solid #aaa;padding:5px 5px 5px 15px">
+									<input type="hidden" id="ts222" value="">
+									<button class="btn btn-xs ab222 b222-'.$w0w.' btn-info" style="padding:1px 5px" onclick="btnP2('."'".$w0w."'".')">
+										<i style="font-size:8px" class="fas af222 f222-'.$w0w.' fa-plus"></i>
+									</button>
+									'.$w->prov_name.'
+								</td>
+								<td style="background:#ddd;font-weight:bold;border:1px solid #aaa;padding:5px">'.$w->kab_name.'</td>
+							</tr>';
+							// CUSTOMER
+							$customer = $this->db->query("SELECT p.id_pelanggan,c.nm_pelanggan,c.attn FROM trs_po p
+							INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+							WHERE (p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$s->id_sales' AND c.prov='$w->prov_id' AND c.kab='$w->kab_id') OR
+							(p.status='Close' AND c.id_sales='$s->id_sales' AND c.prov='$w->prov_id' AND c.kab='$w->kab_id' AND DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) IN ('-1', '-2', '-3', '-4', '-5', '-6', '-7', '-8', '-9', '-10', '-11', '-12', '-13', '-14'))
+							GROUP BY c.id_pelanggan
+							ORDER BY c.nm_pelanggan,c.attn");
+							if($customer->num_rows() != 0){
+								$c0 = 0;
+								foreach($customer->result() as $c){
+									$c0++;
+									$c0c = 'c-'.$s0.'-'.$w0.'-'.$c0;
+									($c->attn == "-" || $c->attn == "") ? $atZ = '' : $atZ = '<div style="padding-left:22px">'.$c->attn.'</div>';
+									$html .= '<tr class="tr222 c222'.$w0w.'" style="vertical-align:top;display:none">
+										<td style="border:1px solid #aaa;padding:5px 5px 5px 25px" colspan="2">
+											<input type="hidden" id="ts333" value="">
+											<button class="btn btn-xs ab333 b333-'.$c0c.' btn-info" style="padding:1px 5px" onclick="btnP3('."'".$c0c."'".')">
+												<i style="font-size:8px" class="fas af333 f333-'.$c0c.' fa-plus"></i>
+											</button>
+											'.$c->nm_pelanggan.$atZ.'
+										</td>
+									</tr>';
+									// ITEM
+									$produk = $this->db->query("SELECT p.id_pelanggan,i.* FROM trs_po p
+									INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
+									INNER JOIN m_produk i ON d.id_produk=i.id_produk
+									INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+									WHERE (p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$s->id_sales' AND p.id_pelanggan='$c->id_pelanggan') OR
+									(p.status='Close' AND c.id_sales='$s->id_sales' AND p.id_pelanggan='$c->id_pelanggan' AND DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) IN ('-1', '-2', '-3', '-4', '-5', '-6', '-7', '-8', '-9', '-10', '-11', '-12', '-13', '-14'))
+									GROUP BY i.kategori,i.nm_produk,i.ukuran,i.ukuran_sheet,i.flute,i.id_produk");
+									if($produk->num_rows() != 0){
+										$p0 = 0;
+										foreach($produk->result() as $p){
+											$p0++;
+											$p0p = 'c-'.$s0.'-'.$w0.'-'.$c0.'-'.$p0;
+											(strlen($p->nm_produk) >= 35) ? $dv1 = '<div style="width:300px;white-space:normal">' : $dv1 = '';
+											(strlen($p->nm_produk) >= 35) ? $dv2 = '</div>' : $dv2 = '';
+											($p->kategori == 'K_BOX') ? $txtKET = '' : $txtKET = '[SHEET] ';
+											$html .= '<tr class="tr333 n333'.$c0c.'" style="vertical-align:top;display:none">
+												<td style="border:1px solid #aaa;padding:5px 5px 5px 35px" colspan="2">
+													<input type="hidden" id="ts444" value="">
+													<div style="display:flex">
+														<div style="padding-right:5px">
+															<button class="btn btn-xs ab444 b444-'.$p0p.' btn-info" style="padding:1px 5px" onclick="btnP4('."'".$p0p."'".')">
+																<i style="font-size:8px" class="fas af444 f444-'.$p0p.' fa-plus"></i>
+															</button>
+														</div>
+														'.$dv1.$txtKET.$p->nm_produk.$dv2.'
+													</div>
+												</td>
+											</tr>';
+											// NO. PO
+											$noPO = $this->db->query("SELECT i.id_produk,p.id AS id_po,d.qty,d.bb,DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) AS exp_po,p.* FROM trs_po p
+											INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
+											INNER JOIN m_rencana_kirim r ON p.id_pelanggan=r.id_pelanggan AND d.id_produk=r.id_produk AND p.kode_po=r.rk_kode_po
+											INNER JOIN m_produk i ON d.id_produk=i.id_produk
+											INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+											WHERE (p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$s->id_sales' AND p.id_pelanggan='$p->id_pelanggan' AND i.id_produk='$p->id_produk') OR
+											(p.status='Close' AND c.id_sales='$s->id_sales' AND p.id_pelanggan='$p->id_pelanggan' AND i.id_produk='$p->id_produk' AND DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) IN ('-1', '-2', '-3', '-4', '-5', '-6', '-7', '-8', '-9', '-10', '-11', '-12', '-13', '-14'))
+											GROUP BY p.tgl_po,p.kode_po");
+											if($noPO->num_rows() != 0){
+												$n0 = 0;
+												foreach($noPO->result() as $n){
+													$n0++;
+													// TIMER EXPIRED PO
+													if($n->expired_po != null && $n->status_app3 == 'Y'){
+														$dExp = date('Y-m-d', strtotime('+'.$n->expired_po.' days', strtotime(substr($n->time_app3,0,10))));
+														$dExpDiff = strtotime($dExp) - strtotime(date('Y-m-d'));
+														$dExpHari = floor($dExpDiff/60/60/24);
+														($dExpHari == 0) ? $dxDays = '' : $dxDays = ' '.$dExpHari.' HARI';
+														($dExpHari <= 0) ? $dXWaktu = 'BESOK EXPIRED' : $dXWaktu = '-'.$dxDays;
+														if($n->exp_po < 0){
+															$txtExp = str_replace('-','+',$n->exp_po);
+															$expPO = '<span class="bg-danger" style="vertical-align:top;font-weight:bold;padding:2px 4px;font-size:12px;border-radius:4px">'.$txtExp.' EXPIRED</span>';
+														}else{
+															($dExpHari <= 7) ? $tct = 'warning' : $tct = 'secondary';
+															$expPO = '<span class="bg-'.$tct.'" style="vertical-align:top;font-weight:bold;padding:2px 4px;font-size:12px;border-radius:4px">'.$dXWaktu.'</span>';
+														}
+													}else{
+														$expPO = '';
+													}
+
+													$html .= '<tr class="tr444 p444'.$p0p.'" style="display:none">
+														<td style="background:#eee;border:1px solid #aaa;padding:5px 5px 5px 45px" colspan="2">
+															<b>'.$n0.'.</b> '.$n->kode_po.' <span class="bg-primary" style="vertical-align:top;font-weight:bold;padding:2px 4px;font-size:12px;border-radius:4px">'.substr($n->time_app3,0,10).'</span> '.$expPO.'
+														</td>
+													</tr>';
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+
 			$html .= '</table>';
 		}
 
@@ -363,15 +494,8 @@ class Laporan extends CI_Controller
 								INNER JOIN m_produk i ON d.id_produk=i.id_produk
 								INNER JOIN m_produk_mnl l ON i.id_mnl=l.id_mnl
 								INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
-								WHERE p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$c->id_sales' AND p.id_pelanggan='$c->id_pelanggan' AND l.id_mnl='$c->id_mnl'
-								GROUP BY p.tgl_po,p.kode_po
-								UNION
-								SELECT i.id_produk,p.id AS id_po,d.qty,d.bb,DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) AS exp_po,p.* FROM trs_po p
-								INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
-								INNER JOIN m_produk i ON d.id_produk=i.id_produk
-								INNER JOIN m_produk_mnl l ON i.id_mnl=l.id_mnl
-								INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
-								WHERE p.status='Close' AND c.id_sales='$c->id_sales' AND p.id_pelanggan='$c->id_pelanggan' AND l.id_mnl='$c->id_mnl' AND DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) IN ('-1', '-2', '-3', '-4', '-5', '-6', '-7', '-8', '-9', '-10', '-11', '-12', '-13', '-14')
+								WHERE (p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$c->id_sales' AND p.id_pelanggan='$c->id_pelanggan' AND l.id_mnl='$c->id_mnl') OR
+								(p.status='Close' AND c.id_sales='$c->id_sales' AND p.id_pelanggan='$c->id_pelanggan' AND l.id_mnl='$c->id_mnl' AND DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) IN ('-1', '-2', '-3', '-4', '-5', '-6', '-7', '-8', '-9', '-10', '-11', '-12', '-13', '-14'))
 								GROUP BY p.tgl_po,p.kode_po");
 								if($noPO->num_rows() != 0){
 									$l = 0;
