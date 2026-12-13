@@ -170,6 +170,521 @@ class Laporan extends CI_Controller
 		]);
 	}
 
+	function lapOSDefisit()
+	{
+		$html = '';
+		$id_sales = $this->session->userdata('id_sales');
+		($id_sales == '' || $id_sales == null) ? $wIdSls = "" : $wIdSls = "AND s.id_sales='$id_sales'";
+		// SALES
+		$sales = $this->db->query("SELECT s.nm_sales,s.id_sales FROM trs_po p
+		INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+		INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
+		INNER JOIN m_rencana_kirim r ON p.id_pelanggan=r.id_pelanggan AND d.id_produk=r.id_produk AND p.kode_po=r.rk_kode_po
+		INNER JOIN m_sales s ON c.id_sales=s.id_sales
+		WHERE p.status='Approve' AND p.status_kiriman='Open' $wIdSls
+		GROUP BY s.nm_sales,s.id_sales");
+		if($sales->num_rows() != 0){
+			$html .= '<table style="color:#000;border-collapse: collapse">';
+				$html .= '<tr>
+					<td style="background:#ccc;padding:5px;border:1px solid #aaa;font-weight:bold" colspan="4">DEFISIT PLAN DELIVERY</td>
+					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">STOK <span style="font-size:13px;font-style:italic">(pcs)</span></td>
+					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">STOK <span style="font-size:13px;font-style:italic">(kg)</span></td>
+					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">Defisit <span style="font-size:13px;font-style:italic">(pcs)</span></td>
+					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">Defisit <span style="font-size:13px;font-style:italic">(kg)</span></td>
+					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">Defisit <span style="font-size:13px;font-style:italic">(m³)</span></td>
+				</tr>';
+
+				$xSumSTOKpcs = 0;
+				$xSumSTOKkg = 0;
+				$xSumDefisitpcs = 0;
+				$xSumDefisitkg = 0;
+				$xSumDefisitm3 = 0;
+
+				$s0 = 0;
+				foreach($sales->result() as $s){
+
+					// PENGIRIMAN PER ITEM
+					$kSaLes = $this->db->query("SELECT DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) AS exp_kk,
+					d.qty,SUM(r.qty_muat) AS tot_muat,SUM(t.rtr_jumlah) AS retur,d.bb,p.id_pelanggan,i.id_produk,p.id,p.tgl_po,p.kode_po,i.ukuran_sheet_p,i.ukuran_sheet_l,i.flute
+					FROM trs_po p
+					INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
+					INNER JOIN m_rencana_kirim r ON p.id_pelanggan=r.id_pelanggan AND d.id_produk=r.id_produk AND p.kode_po=r.rk_kode_po
+					INNER JOIN m_produk i ON d.id_produk=i.id_produk
+					INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan AND r.id_pelanggan=c.id_pelanggan
+					LEFT JOIN m_rencana_kirim_retur t ON t.rtr_tgl=r.rk_tgl AND t.rtr_id_pelanggan=r.id_pelanggan AND t.rtr_id_produk=r.id_produk AND t.rtr_kode_po=r.rk_kode_po AND t.rtr_urut=r.rk_urut
+					WHERE p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$s->id_sales'
+					GROUP BY d.id_produk,p.kode_po");
+					$sumSLs = 0;
+					$sumBBSLs = 0;
+					$sumKKSLs = 0;
+					foreach($kSaLes->result() as $s1Ls){
+						if($s1Ls->exp_kk >= 0){
+							$iKirim = ($s1Ls->tot_muat == null) ? 0 : $s1Ls->tot_muat;
+							$iRetur = ($s1Ls->retur == null) ? 0 : $s1Ls->retur;
+							$iPengiriman = $s1Ls->qty - ($iKirim - $iRetur);
+							$sumSLs += ($iPengiriman <= 0) ? 0 : $iPengiriman;
+							$sumBBSLs += ($iPengiriman <= 0) ? 0 : round($iPengiriman * $s1Ls->bb);
+							// KUBIKASI
+							if($s1Ls->flute == 'BF'){
+								$tLs2 = 0.3;
+							}else if($s1Ls->flute == 'CF'){
+								$tLs2 = 0.4;
+							}else{
+								$tLs2 = 0.7;
+							}
+							($iPengiriman <= 0) ? $intS2 = 0 : $intS2 = ($iPengiriman <= 0) ? 0 : $iPengiriman;
+							($iPengiriman <= 0) ? $tDF2 = 0 : $tDF2 = ($s1Ls->ukuran_sheet_p / 1000) * ($s1Ls->ukuran_sheet_l / 1000) * $tLs2;
+							$sumKKSLs += round(($tDF2 * $intS2) / 100,2);
+						}
+					}
+					// %%
+					($sumSLs > 0) ? $pengOSWily = number_format($sumSLs,0,',','.') : $pengOSWily = 0;
+					($sumBBSLs > 0) ? $pengBBWily = number_format($sumBBSLs,0,',','.') : $pengBBWily = 0;
+
+					// STOK DAN BB
+					$kSaLes2 = $this->db->query("SELECT d.id_produk FROM trs_po p
+					INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
+					INNER JOIN m_rencana_kirim r ON p.id_pelanggan=r.id_pelanggan AND d.id_produk=r.id_produk AND p.kode_po=r.rk_kode_po
+					INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan AND r.id_pelanggan=c.id_pelanggan
+					WHERE p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$s->id_sales'
+					GROUP BY d.id_produk");
+					$sumSLSStok = 0;
+					$wLsStok = 0;
+					foreach($kSaLes2->result() as $s1Ls2){
+						$qS2s = $this->db->query("SELECT g.stok_akhir,sub.berat_bersih FROM m_gudang_v3 g
+						INNER JOIN m_pelanggan c ON g.id_pelanggan=c.id_pelanggan
+						INNER JOIN (
+							SELECT a.id_produk, a.id_pelanggan, i.berat_bersih, MAX(tgl) AS max_tgl, MAX(id) AS max_id FROM m_gudang_v3 a
+							INNER JOIN m_produk i ON a.id_produk=i.id_produk WHERE a.stat_s='On' GROUP BY id_produk
+						) sub ON g.id_produk=sub.id_produk AND g.id_pelanggan=sub.id_pelanggan AND g.tgl=sub.max_tgl AND g.id=sub.max_id
+						WHERE g.id_produk='$s1Ls2->id_produk' AND g.stok_akhir>'0' AND g.stat_s='On'");
+						$sumSLSStok += ($qS2s->num_rows() > 0) ? $qS2s->row()->stok_akhir : 0;
+						$wLsStok += ($qS2s->num_rows() > 0) ? round($qS2s->row()->stok_akhir * $qS2s->row()->berat_bersih) : 0;
+					}
+					$sLStok = ($sumSLSStok == 0) ? '-' : number_format($sumSLSStok,0,',','.');
+					$wLsStok2 = ($wLsStok == 0) ? '-' : number_format($wLsStok,0,',','.');
+
+					$s0++;
+					$s0s = 's-'.$s0.'-'.$s->id_sales;
+					$html .= '<tr class="tr0">
+						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px" colspan="4">
+							<input type="hidden" id="ts111" value="">
+							<button class="btn btn-xs ab111 b111-'.$s0s.' btn-success" style="padding:1px 5px" onclick="btnP1('."'".$s0s."'".')">
+								<i style="font-size:8px" class="fas af111 f111-'.$s0s.' fa-plus"></i>
+							</button>&nbsp
+							'.$s->nm_sales.'
+						</td>
+						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right">'.$sLStok.'</td>
+						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right">'.$wLsStok2.'</td>
+						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right">'.$pengOSWily.'</td>
+						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right">'.$pengBBWily.'</td>
+						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right">'.$sumKKSLs.'</td>
+					</tr>';
+					// WILAYAH
+					$wilayah = $this->db->query("SELECT v.*,k.* FROM trs_po p
+					INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+					INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
+					INNER JOIN m_rencana_kirim r ON p.id_pelanggan=r.id_pelanggan AND d.id_produk=r.id_produk AND p.kode_po=r.rk_kode_po
+					INNER JOIN m_provinsi v ON c.prov=v.prov_id
+					INNER JOIN m_kab k ON c.kab=k.kab_id
+					WHERE p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$s->id_sales'
+					GROUP BY v.prov_id,c.kab
+					ORDER BY v.prov_name,k.kab_name");
+					if($wilayah->num_rows() != 0){
+
+						// TITLE
+						$html .= '<tr class="tr111 t111'.$s0s.'" style="display:none">
+							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;border-right:0;text-align:center;padding:5px">WILAYAH</td>
+							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;border-left:0;text-align:center;padding:5px" colspan="3"></td>
+							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">STOK <span style="font-size:13px;font-style:italic">(pcs)</span></td>
+							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">STOK <span style="font-size:13px;font-style:italic">(kg)</span></td>
+							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">Defisit <span style="font-size:13px;font-style:italic">(pcs)</span></td>
+							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">Defisit <span style="font-size:13px;font-style:italic">(kg)</span></td>
+							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">Defisit <span style="font-size:13px;font-style:italic">(m³)</span></td>
+						</tr>';
+
+						$w0 = 0;
+						foreach($wilayah->result() as $w){
+
+							// PENGIRIMAN PER ITEM
+							$kWilayah = $this->db->query("SELECT DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) AS exp_kk,
+							d.qty,SUM(r.qty_muat) AS tot_muat,SUM(t.rtr_jumlah) AS retur,d.bb,p.id_pelanggan,i.id_produk,p.id,p.tgl_po,p.kode_po,i.ukuran_sheet_p,i.ukuran_sheet_l,i.flute
+							FROM trs_po p
+							INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
+							INNER JOIN m_rencana_kirim r ON p.id_pelanggan=r.id_pelanggan AND d.id_produk=r.id_produk AND p.kode_po=r.rk_kode_po
+							INNER JOIN m_produk i ON d.id_produk=i.id_produk
+							INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+							LEFT JOIN m_rencana_kirim_retur t ON t.rtr_tgl=r.rk_tgl AND t.rtr_id_pelanggan=r.id_pelanggan AND t.rtr_id_produk=r.id_produk AND t.rtr_kode_po=r.rk_kode_po AND t.rtr_urut=r.rk_urut
+							WHERE p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$s->id_sales' AND c.prov='$w->prov_id' AND c.kab='$w->kab_id'
+							GROUP BY d.id_produk,p.kode_po");
+							$sumWily = 0;
+							$sumBBWily = 0;
+							$sumKKWily = 0;
+							foreach($kWilayah->result() as $wil){
+								if($wil->exp_kk >= 0){
+									$iKirim = ($wil->tot_muat == null) ? 0 : $wil->tot_muat;
+									$iRetur = ($wil->retur == null) ? 0 : $wil->retur;
+									$iPengiriman = $wil->qty - ($iKirim - $iRetur);
+									$sumWily += ($iPengiriman <= 0) ? 0 : $iPengiriman;
+									$sumBBWily += ($iPengiriman <= 0) ? 0 : round($iPengiriman * $wil->bb);
+									// KUBIKASI
+									if($wil->flute == 'BF'){
+										$tTW2 = 0.3;
+									}else if($wil->flute == 'CF'){
+										$tTW2 = 0.4;
+									}else{
+										$tTW2 = 0.7;
+									}
+									($iPengiriman <= 0) ? $intS2 = 0 : $intS2 = ($iPengiriman <= 0) ? 0 : $iPengiriman;
+									($iPengiriman <= 0) ? $tDF2 = 0 : $tDF2 = ($wil->ukuran_sheet_p / 1000) * ($wil->ukuran_sheet_l / 1000) * $tTW2;
+									$sumKKWily += round(($tDF2 * $intS2) / 100,2);
+								}
+							}
+							// %%
+							($sumWily > 0) ? $pengOSWily = number_format($sumWily,0,',','.') : $pengOSWily = 0;
+							($sumBBWily > 0) ? $pengBBWily = number_format($sumBBWily,0,',','.') : $pengBBWily = 0;
+
+							// STOK DAN BB
+							$bWilt3 = $this->db->query("SELECT DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) AS exp_kk, d.id_produk FROM trs_po p
+							INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
+							INNER JOIN m_rencana_kirim r ON p.id_pelanggan=r.id_pelanggan AND d.id_produk=r.id_produk AND p.kode_po=r.rk_kode_po
+							INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+							WHERE p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$s->id_sales' AND c.prov='$w->prov_id' AND c.kab='$w->kab_id'
+							GROUP BY d.id_produk");
+							$sumWPCSStok = 0;
+							$sumWBBCust3 = 0;
+							foreach($bWilt3->result() as $bWw3){
+								if($bWw3->exp_kk >= 0){
+									$bWst3 = $this->db->query("SELECT g.stok_akhir,sub.berat_bersih FROM m_gudang_v3 g
+									INNER JOIN m_pelanggan c ON g.id_pelanggan=c.id_pelanggan
+									INNER JOIN (
+										SELECT a.id_produk, a.id_pelanggan, i.berat_bersih, MAX(tgl) AS max_tgl, MAX(id) AS max_id FROM m_gudang_v3 a
+										INNER JOIN m_produk i ON a.id_produk=i.id_produk WHERE a.stat_s='On' GROUP BY id_produk
+									) sub ON g.id_produk=sub.id_produk AND g.id_pelanggan=sub.id_pelanggan AND g.tgl=sub.max_tgl AND g.id=sub.max_id
+									WHERE g.id_produk='$bWw3->id_produk' AND g.stok_akhir>'0' AND g.stat_s='On'");
+									$sumWPCSStok += ($bWst3->num_rows() > 0) ? $bWst3->row()->stok_akhir : 0;
+									$sumWBBCust3 += ($bWst3->num_rows() > 0) ? round($bWst3->row()->stok_akhir * $bWst3->row()->berat_bersih) : 0;
+								}
+							}
+							$wStok = ($sumWPCSStok == 0) ? '-' : number_format($sumWPCSStok,0,',','.');
+							$wlBStok2 = ($sumWBBCust3 == 0) ? '-' : number_format($sumWBBCust3,0,',','.');
+
+							$w0++;
+							$w0w = 'w-'.$s0.'-'.$w0;
+							$html .= '<tr class="tr111 t111'.$s0s.'" style="vertical-align:top;display:none">
+								<td style="background:#ddd;font-weight:bold;border:1px solid #aaa;padding:5px 5px 5px 15px">
+									<input type="hidden" id="ts222" value="">
+									<button class="btn btn-xs ab222 b222-'.$w0w.' btn-info" style="padding:1px 5px" onclick="btnP2('."'".$w0w."'".')">
+										<i style="font-size:8px" class="fas af222 f222-'.$w0w.' fa-plus"></i>
+									</button>
+									'.$w->prov_name.'
+								</td>
+								<td style="background:#ddd;font-weight:bold;border:1px solid #aaa;padding:5px" colspan="3">'.$w->kab_name.'</td>
+								<td style="background:#ddd;font-weight:bold;border:1px solid #aaa;padding:5px;text-align:right">'.$wStok.'</td>
+								<td style="background:#ddd;font-weight:bold;border:1px solid #aaa;padding:5px;text-align:right">'.$wlBStok2.'</td>
+								<td style="background:#ddd;font-weight:bold;border:1px solid #aaa;padding:5px;text-align:right">'.$pengOSWily.'</td>
+								<td style="background:#ddd;font-weight:bold;border:1px solid #aaa;padding:5px;text-align:right">'.$pengBBWily.'</td>
+								<td style="background:#ddd;font-weight:bold;border:1px solid #aaa;padding:5px;text-align:right">'.$sumKKWily.'</td>
+							</tr>';
+							// CUSTOMER
+							$customer = $this->db->query("SELECT p.id_pelanggan,c.nm_pelanggan,c.attn FROM trs_po p
+							INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+							INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
+							INNER JOIN m_rencana_kirim r ON p.id_pelanggan=r.id_pelanggan AND d.id_produk=r.id_produk AND p.kode_po=r.rk_kode_po
+							WHERE p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$s->id_sales' AND c.prov='$w->prov_id' AND c.kab='$w->kab_id'
+							GROUP BY c.id_pelanggan
+							ORDER BY c.nm_pelanggan,c.attn");
+							if($customer->num_rows() != 0){
+
+								// TITLE
+								$html .= '<tr class="tr222 c222'.$w0w.'" style="display:none">
+									<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;border-right:0;text-align:center;padding:5px">CUSTOMER</td>
+									<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;border-left:0;text-align:center;padding:5px" colspan="3"></td>
+									<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">STOK <span style="font-size:13px;font-style:italic">(pcs)</span></td>
+									<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">STOK <span style="font-size:13px;font-style:italic">(kg)</span></td>
+									<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">Defisit <span style="font-size:13px;font-style:italic">(pcs)</span></td>
+									<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">Defisit <span style="font-size:13px;font-style:italic">(kg)</span></td>
+									<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">Defisit <span style="font-size:13px;font-style:italic">(m³)</span></td>
+								</tr>';
+
+								$c0 = 0;
+								foreach($customer->result() as $c){
+
+									// PENGIRIMAN PER ITEM
+									$kCust = $this->db->query("SELECT DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) AS exp_kk,
+									d.qty,SUM(r.qty_muat) AS tot_muat,SUM(t.rtr_jumlah) AS retur,d.bb,p.id_pelanggan,i.id_produk,p.id,p.tgl_po,p.kode_po,i.ukuran_sheet_p,i.ukuran_sheet_l,i.flute
+									FROM trs_po p
+									INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
+									INNER JOIN m_rencana_kirim r ON p.id_pelanggan=r.id_pelanggan AND d.id_produk=r.id_produk AND p.kode_po=r.rk_kode_po
+									INNER JOIN m_produk i ON d.id_produk=i.id_produk
+									INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+									LEFT JOIN m_rencana_kirim_retur t ON t.rtr_tgl=r.rk_tgl AND t.rtr_id_pelanggan=r.id_pelanggan AND t.rtr_id_produk=r.id_produk AND t.rtr_kode_po=r.rk_kode_po AND t.rtr_urut=r.rk_urut
+									WHERE p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$s->id_sales' AND p.id_pelanggan='$c->id_pelanggan'
+									GROUP BY d.id_produk,p.kode_po");
+									$sumCust = 0;
+									$sumBBCust = 0;
+									$sumKKCust = 0;
+									foreach($kCust->result() as $czi){
+										if($czi->exp_kk >= 0){
+											$iKirim = ($czi->tot_muat == null) ? 0 : $czi->tot_muat;
+											$iRetur = ($czi->retur == null) ? 0 : $czi->retur;
+											$iPengiriman = $czi->qty - ($iKirim - $iRetur);
+											$sumCust += ($iPengiriman <= 0) ? 0 : $iPengiriman;
+											$sumBBCust += ($iPengiriman <= 0) ? 0 : round($iPengiriman * $czi->bb);
+											// KUBIKASI
+											if($czi->flute == 'BF'){
+												$tIT2 = 0.3;
+											}else if($czi->flute == 'CF'){
+												$tIT2 = 0.4;
+											}else{
+												$tIT2 = 0.7;
+											}
+											($iPengiriman <= 0) ? $intS2 = 0 : $intS2 = ($iPengiriman <= 0) ? 0 : $iPengiriman;
+											($iPengiriman <= 0) ? $tDF2 = 0 : $tDF2 = ($czi->ukuran_sheet_p / 1000) * ($czi->ukuran_sheet_l / 1000) * $tIT2;
+											$sumKKCust += round(($tDF2 * $intS2) / 100,2);
+										}
+									}
+									// %%
+									($sumCust > 0) ? $pengOSCust = number_format($sumCust,0,',','.') : $pengOSCust = 0;
+									($sumBBCust > 0) ? $pengBBCust = number_format($sumBBCust,0,',','.') : $pengBBCust = 0;
+
+									// STOK DAN BB
+									$bCustt2 = $this->db->query("SELECT d.id_produk FROM trs_po p
+									INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
+									INNER JOIN m_rencana_kirim r ON p.id_pelanggan=r.id_pelanggan AND d.id_produk=r.id_produk AND p.kode_po=r.rk_kode_po
+									INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+									WHERE p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$s->id_sales' AND p.id_pelanggan='$c->id_pelanggan'
+									GROUP BY d.id_produk");
+									$sumSPCSStok = 0;
+									$sumSBBCust2 = 0;
+									foreach($bCustt2->result() as $bbsc2){
+										$bCst2 = $this->db->query("SELECT g.stok_akhir,sub.berat_bersih FROM m_gudang_v3 g
+										INNER JOIN m_pelanggan c ON g.id_pelanggan=c.id_pelanggan
+										INNER JOIN (
+											SELECT a.id_produk, a.id_pelanggan, i.berat_bersih, MAX(tgl) AS max_tgl, MAX(id) AS max_id FROM m_gudang_v3 a
+											INNER JOIN m_produk i ON a.id_produk=i.id_produk WHERE a.stat_s='On' GROUP BY id_produk
+										) sub ON g.id_produk=sub.id_produk AND g.id_pelanggan=sub.id_pelanggan AND g.tgl=sub.max_tgl AND g.id=sub.max_id
+										WHERE g.id_produk='$bbsc2->id_produk' AND g.stok_akhir>'0' AND g.stat_s='On'");
+										$sumSPCSStok += ($bCst2->num_rows() > 0) ? $bCst2->row()->stok_akhir : 0;
+										$sumSBBCust2 += ($bCst2->num_rows() > 0) ? round($bCst2->row()->stok_akhir * $bCst2->row()->berat_bersih) : 0;
+									}
+									$cStok = ($sumSPCSStok == 0) ? '-' : number_format($sumSPCSStok,0,',','.');
+									$cBStok2 = ($sumSBBCust2 == 0) ? '-' : number_format($sumSBBCust2,0,',','.');
+
+									$c0++;
+									$c0c = 'c-'.$s0.'-'.$w0.'-'.$c0;
+									($c->attn == "-" || $c->attn == "") ? $atZ = '' : $atZ = '<div style="padding-left:22px">'.$c->attn.'</div>';
+									$html .= '<tr class="tr222 c222'.$w0w.'" style="vertical-align:top;display:none">
+										<td style="background:#ddd;border:1px solid #aaa;padding:5px 5px 5px 25px" colspan="4">
+											<input type="hidden" id="ts333" value="">
+											<button class="btn btn-xs ab333 b333-'.$c0c.' btn-info" style="padding:1px 5px" onclick="btnP3('."'".$c0c."'".')">
+												<i style="font-size:8px" class="fas af333 f333-'.$c0c.' fa-plus"></i>
+											</button>
+											'.$c->nm_pelanggan.$atZ.'
+										</td>
+										<td style="background:#ddd;border:1px solid #aaa;padding:5px;text-align:right">'.$cStok.'</td>
+										<td style="background:#ddd;border:1px solid #aaa;padding:5px;text-align:right">'.$cBStok2.'</td>
+										<td style="background:#ddd;border:1px solid #aaa;padding:5px;text-align:right">'.$pengOSCust.'</td>
+										<td style="background:#ddd;border:1px solid #aaa;padding:5px;text-align:right">'.$pengBBCust.'</td>
+										<td style="background:#ddd;border:1px solid #aaa;padding:5px;text-align:right">'.$sumKKCust.'</td>
+									</tr>';
+									// ITEM
+									$produk = $this->db->query("SELECT p.id_pelanggan,i.* FROM trs_po p
+									INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
+									INNER JOIN m_rencana_kirim r ON p.id_pelanggan=r.id_pelanggan AND d.id_produk=r.id_produk AND p.kode_po=r.rk_kode_po
+									INNER JOIN m_produk i ON d.id_produk=i.id_produk
+									INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+									WHERE p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$s->id_sales' AND p.id_pelanggan='$c->id_pelanggan'
+									GROUP BY i.kategori,i.nm_produk,i.ukuran,i.ukuran_sheet,i.flute,i.id_produk");
+									if($produk->num_rows() != 0){
+
+										// TITLE
+										$html .= '<tr class="tr333 n333'.$c0c.'" style="display:none">
+											<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">ITEM</td>
+											<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">UK. SHEET</td>
+											<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px 15px">F</td>
+											<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">BB</td>
+											<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">STOK <span style="font-size:13px;font-style:italic">(pcs)</span></td>
+											<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">STOK <span style="font-size:13px;font-style:italic">(kg)</span></td>
+											<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">Defisit <span style="font-size:13px;font-style:italic">(pcs)</span></td>
+											<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">Defisit <span style="font-size:13px;font-style:italic">(kg)</span></td>
+											<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">Defisit <span style="font-size:13px;font-style:italic">(m³)</span></td>
+										</tr>';
+
+										$p0 = 0;
+										foreach($produk->result() as $p){
+											// PENGIRIMAN PER ITEM
+											$kItem = $this->db->query("SELECT DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) AS exp_kk,
+											d.qty,SUM(r.qty_muat) AS tot_muat,SUM(t.rtr_jumlah) AS retur,d.bb,p.id_pelanggan,i.id_produk,p.id,p.tgl_po,p.kode_po,i.ukuran_sheet_p,i.ukuran_sheet_l,i.flute
+											FROM trs_po p
+											INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
+											INNER JOIN m_rencana_kirim r ON p.id_pelanggan=r.id_pelanggan AND d.id_produk=r.id_produk AND p.kode_po=r.rk_kode_po
+											INNER JOIN m_produk i ON d.id_produk=i.id_produk
+											INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+											LEFT JOIN m_rencana_kirim_retur t ON t.rtr_tgl=r.rk_tgl AND t.rtr_id_pelanggan=r.id_pelanggan AND t.rtr_id_produk=r.id_produk AND t.rtr_kode_po=r.rk_kode_po AND t.rtr_urut=r.rk_urut
+											WHERE p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$s->id_sales' AND p.id_pelanggan='$p->id_pelanggan' AND d.id_produk='$p->id_produk'
+											GROUP BY d.id_produk,p.kode_po");
+											$sumItem = 0;
+											$sumBBItem = 0;
+											$sumKKItem = 0;
+											foreach($kItem->result() as $ki){
+												if($ki->exp_kk >= 0){
+													$iKirim = ($ki->tot_muat == null) ? 0 : $ki->tot_muat;
+													$iRetur = ($ki->retur == null) ? 0 : $ki->retur;
+													$iPengiriman = $ki->qty - ($iKirim - $iRetur);
+													$sumItem += ($iPengiriman <= 0) ? 0 : $iPengiriman;
+													$sumBBItem += ($iPengiriman <= 0) ? 0 : round($iPengiriman * $ki->bb);
+													// KUBIKASI
+													if($ki->flute == 'BF'){
+														$tT2 = 0.3;
+													}else if($ki->flute == 'CF'){
+														$tT2 = 0.4;
+													}else{
+														$tT2 = 0.7;
+													}
+													($iPengiriman <= 0) ? $intS2 = 0 : $intS2 = ($iPengiriman <= 0) ? 0 : $iPengiriman;
+													($iPengiriman <= 0) ? $tDF2 = 0 : $tDF2 = ($ki->ukuran_sheet_p / 1000) * ($ki->ukuran_sheet_l / 1000) * $tT2;
+													$sumKKItem += round(($tDF2 * $intS2) / 100,2);
+												}
+											}
+											// %%
+											($sumItem > 0) ? $pengOS = number_format($sumItem,0,',','.') : $pengOS = 0;
+											($sumBBItem > 0) ? $pengBB = number_format($sumBBItem,0,',','.') : $pengBB = 0;
+
+											// CEK STOK GUDANG PER ITEM
+											$qq3 = $this->db->query("SELECT*FROM m_gudang_v3 g WHERE g.id_pelanggan='$p->id_pelanggan' AND g.id_produk='$p->id_produk' AND g.stat_s='On' ORDER BY g.tgl DESC, g.id DESC LIMIT 1");
+											($qq3->num_rows() == 0) ? $iStok = '-' : $iStok = number_format($qq3->row('stok_akhir'),0,',','.');
+											($qq3->num_rows() == 0) ? $bStok = '-' : $bStok = number_format($qq3->row('stok_akhir') * $p->berat_bersih,0,',','.');
+
+											$p0++;
+											$p0p = 'c-'.$s0.'-'.$w0.'-'.$c0.'-'.$p0;
+											(strlen($p->nm_produk) >= 35) ? $dv1 = '<div style="width:300px;white-space:normal">' : $dv1 = '';
+											(strlen($p->nm_produk) >= 35) ? $dv2 = '</div>' : $dv2 = '';
+											($p->kategori == 'K_BOX') ? $txtKET = '' : $txtKET = '[SHEET] '; //colspan="2"  - '.$s->id_sales.' || '.$p->id_pelanggan.' || '.$p->id_produk.'
+											$html .= '<tr class="tr333 n333'.$c0c.'" style="vertical-align:top;display:none">
+												<td style="border:1px solid #aaa;padding:5px 5px 5px 35px">
+													<input type="hidden" id="ts444" value="">
+													<div style="display:flex">
+														<div style="padding-right:5px">
+															<button class="btn btn-xs ab444 b444-'.$p0p.' btn-info" style="padding:1px 5px" onclick="btnP4('."'".$p0p."'".')">
+																<i style="font-size:8px" class="fas af444 f444-'.$p0p.' fa-plus"></i>
+															</button>
+														</div>
+														'.$dv1.$txtKET.$p->nm_produk.$dv2.'
+													</div>
+												</td>
+												<td style="border:1px solid #aaa;padding:5px;text-align:center">'.strtolower($p->ukuran_sheet).'</td>
+												<td style="border:1px solid #aaa;padding:5px;text-align:center">'.$p->flute.'</td>
+												<td style="border:1px solid #aaa;padding:5px;text-align:center">'.$p->berat_bersih.'</td>
+												<td style="border:1px solid #aaa;padding:5px;text-align:right">'.$iStok.'</td>
+												<td style="border:1px solid #aaa;padding:5px;text-align:right">'.$bStok.'</td>
+												<td style="border:1px solid #aaa;padding:5px;text-align:right">'.$pengOS.'</td>
+												<td style="border:1px solid #aaa;padding:5px;text-align:right">'.$pengBB.'</td>
+												<td style="border:1px solid #aaa;padding:5px;text-align:right">'.$sumKKItem.'</td>
+											</tr>';
+											// NO. PO
+											$noPO = $this->db->query("SELECT i.id_produk,i.ukuran_sheet_p,i.ukuran_sheet_l,i.flute,p.id AS id_po,d.qty,d.bb,DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) AS exp_po,p.* FROM trs_po p
+											INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
+											INNER JOIN m_rencana_kirim r ON p.id_pelanggan=r.id_pelanggan AND d.id_produk=r.id_produk AND p.kode_po=r.rk_kode_po
+											INNER JOIN m_produk i ON d.id_produk=i.id_produk
+											INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+											WHERE p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$s->id_sales' AND p.id_pelanggan='$p->id_pelanggan' AND i.id_produk='$p->id_produk'
+											GROUP BY p.tgl_po,p.kode_po");
+											if($noPO->num_rows() != 0){
+
+												// TITLE
+												$html .= '<tr class="tr444 p444'.$p0p.'" style="display:none">
+													<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;border-right:0;text-align:center;padding:5px">NO. PO</td>
+													<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;border-left:0;text-align:center;padding:5px" colspan="5"></td>
+													<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">Defisit <span style="font-size:13px;font-style:italic">(pcs)</span></td>
+													<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">Defisit <span style="font-size:13px;font-style:italic">(kg)</span></td>
+													<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">Defisit <span style="font-size:13px;font-style:italic">(m³)</span></td>
+												</tr>';
+
+												$n0 = 0;
+												foreach($noPO->result() as $n){
+													$n0++;
+													// PENGIRIMAN PER PO
+													$kirim = $this->m_fungsi->kiriman($n->kode_po, $n->id_produk, $n->qty);
+													$sisa = $kirim["sisa2"];
+													$bb = round($kirim["sisa2"] * $n->bb);
+													($sisa <= 0) ? $txtSisa = str_replace('-','+',number_format($sisa,0,',','.')) : $txtSisa = number_format($sisa,0,',','.');
+													($sisa <= 0) ? $txtBB = 0 : $txtBB = number_format($bb,0,',','.');
+													
+													// TIMER EXPIRED PO
+													if($n->expired_po != null && $n->status_app3 == 'Y'){
+														$dExp = date('Y-m-d', strtotime('+'.$n->expired_po.' days', strtotime(substr($n->time_app3,0,10))));
+														$dExpDiff = strtotime($dExp) - strtotime(date('Y-m-d'));
+														$dExpHari = floor($dExpDiff/60/60/24);
+														($dExpHari == 0) ? $dxDays = '' : $dxDays = ' '.$dExpHari.' HARI';
+														($dExpHari <= 0) ? $dXWaktu = 'BESOK EXPIRED' : $dXWaktu = '-'.$dxDays;
+														if($n->exp_po < 0){
+															$txtExp = str_replace('-','+',$n->exp_po);
+															$expPO = '<span class="bg-danger" style="vertical-align:top;font-weight:bold;padding:2px 4px;font-size:12px;border-radius:4px">'.$txtExp.' EXPIRED</span>';
+														}else{
+															($dExpHari <= 7) ? $tct = 'warning' : $tct = 'secondary';
+															$expPO = '<span class="bg-'.$tct.'" style="vertical-align:top;font-weight:bold;padding:2px 4px;font-size:12px;border-radius:4px">'.$dXWaktu.'</span>';
+														}
+													}else{
+														$expPO = '';
+													}
+
+													// KUBIKASI
+													if($n->flute == 'BF'){
+														$tt = 0.3;
+													}else if($n->flute == 'CF'){
+														$tt = 0.4;
+													}else{
+														$tt = 0.7;
+													}
+													($sisa <= 0) ? $intSisa = 0 : $intSisa = $sisa;
+													($sisa <= 0) ? $txtDF = 0 : $txtDF = ($n->ukuran_sheet_p / 1000) * ($n->ukuran_sheet_l / 1000) * $tt;
+													$kbmp = round(($txtDF * $intSisa) / 100,2); //'.$txtDF.' || '.$intSisa.'
+
+													$html .= '<tr class="tr444 p444'.$p0p.'" style="display:none">
+														<td style="border:1px solid #aaa;padding:5px 5px 5px 45px" colspan="6">
+															<b>'.$n0.'.</b> '.$n->kode_po.' <span class="bg-primary" style="vertical-align:top;font-weight:bold;padding:2px 4px;font-size:12px;border-radius:4px">'.substr($n->time_app3,0,10).'</span> '.$expPO.'
+														</td>
+														<td style="border:1px solid #aaa;padding:5px;text-align:right">'.$txtSisa.'</td>
+														<td style="border:1px solid #aaa;padding:5px;text-align:right">'.$txtBB.'</td>
+														<td style="border:1px solid #aaa;padding:5px;text-align:right">'.$kbmp.'</td>
+													</tr>';
+													if($noPO->num_rows() == $n0){
+														$html .= '<tr class="tr444 p444'.$p0p.'" style="display:none">
+															<td style="background:#ddd;color:#ddd;border:1px solid #aaa;padding:5px" colspan="9">-</td>
+														</tr>';
+													}
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+					$xSumSTOKpcs += $sumSLSStok;
+					$xSumSTOKkg += $wLsStok;
+					$xSumDefisitpcs += $sumSLs;
+					$xSumDefisitkg += $sumBBSLs;
+					$xSumDefisitm3 += $sumKKSLs;
+				}
+				// TOTAL
+				$html .= '<tr>
+					<td style="background:#ccc;padding:5px;border:1px solid #aaa" colspan="4"></td>
+					<td style="background:#ccc;padding:5px;border:1px solid #aaa;font-weight:bold;text-align:right">'.number_format($xSumSTOKpcs, 0, ',', '.').'</td>
+					<td style="background:#ccc;padding:5px;border:1px solid #aaa;font-weight:bold;text-align:right">'.number_format($xSumSTOKkg, 0, ',', '.').'</td>
+					<td style="background:#ccc;padding:5px;border:1px solid #aaa;font-weight:bold;text-align:right">'.number_format($xSumDefisitpcs, 0, ',', '.').'</td>
+					<td style="background:#ccc;padding:5px;border:1px solid #aaa;font-weight:bold;text-align:right">'.number_format($xSumDefisitkg, 0, ',', '.').'</td>
+					<td style="background:#ccc;padding:5px;border:1px solid #aaa;font-weight:bold;text-align:right">'.$xSumDefisitm3.'</td>
+				</tr>';
+			$html .= '</table>';
+		}
+
+		echo json_encode(array(
+			'html' => $html,
+		));
+	}
+
 	function lapOSGenStok()
 	{
 		$html = '';
@@ -209,37 +724,15 @@ class Laporan extends CI_Controller
 		GROUP BY s.nm_sales,s.id_sales");
 
 		if($sales->num_rows() != 0){
-			$html .= '<table style="color:#000;border-collapse: collapse">';
+			$html .= '<table style="margin-top:12px;color:#000;border-collapse: collapse">';
 				$html .= '<tr>
-					<td style="background:#ccc;padding:5px;border:1px solid #aaa;font-weight:bold" colspan="5">SALES / ITEM</td>
+					<td style="background:#ccc;padding:5px;border:1px solid #aaa;font-weight:bold">GENERAL STOK</td>
 					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">STOK <span style="font-size:13px;font-style:italic">(pcs)</span></td>
-					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">STOK <span style="font-size:13px;font-style:italic">(kg)</span></td>
-					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">OS <span style="font-size:13px;font-style:italic">(pcs)</span></td>
-					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">OS <span style="font-size:13px;font-style:italic">(kg)</span></td>
-					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">OS Unplanned <span style="font-size:13px;font-style:italic">(pcs)</span></td>
-					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">OS Unplanned <span style="font-size:13px;font-style:italic">(kg)</span></td>
-					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">Unplanned <span style="font-size:13px;font-style:italic">(%)</span></td>
 				</tr>';
 				
+				$sl0 = rand(0,100);
+				$allSTOK = 0;
 				foreach($sales->result() as $s){
-
-					$xIDSLS = $s->id_sales * 1000;
-					$html .= '<tr class="tr0">
-						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px" colspan="5">
-							<input type="hidden" id="ts1" value="">
-							<button class="btn btn-xs ab1 b1-'.$xIDSLS.' btn-success" style="padding:1px 5px" onclick="btnPiuSales('."'".$xIDSLS."'".')">
-								<i style="font-size:8px" class="fas af1 f1-'.$xIDSLS.' fa-plus"></i>
-							</button>&nbsp
-							'.$s->nm_sales.'
-						</td>
-						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right"></td>
-						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right"></td>
-						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right"></td>
-						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right"></td>
-						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right"></td>
-						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right"></td>
-						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:center"></td>
-					</tr>';
 
 					// TAMPIL DATA PER ITEM
 					$produk = $this->db->query("SELECT s.id_sales,p.id_pelanggan,l.* FROM trs_po p
@@ -248,66 +741,147 @@ class Laporan extends CI_Controller
 					INNER JOIN m_produk_mnl l ON i.id_mnl=l.id_mnl
 					INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
 					INNER JOIN m_sales s ON c.id_sales=s.id_sales
-					WHERE p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$s->id_sales'
-					GROUP BY l.kat_mnl,l.nm_produk_mnl,l.uk_box_mnl,l.uk_sheet_mnl,l.flute_mnl,l.id_mnl
-					UNION
-					SELECT s.id_sales,p.id_pelanggan,l.* FROM trs_po p
-					INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
-					INNER JOIN m_produk i ON d.id_produk=i.id_produk
-					INNER JOIN m_produk_mnl l ON i.id_mnl=l.id_mnl
-					INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
-					INNER JOIN m_sales s ON c.id_sales=s.id_sales
-					WHERE p.status='Close' AND c.id_sales='$s->id_sales' AND DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) IN ('-1', '-2', '-3', '-4', '-5', '-6', '-7', '-8', '-9', '-10', '-11', '-12', '-13', '-14')
+					WHERE (p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$s->id_sales') OR
+					(p.status='Close' AND c.id_sales='$s->id_sales' AND DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) IN ('-1', '-2', '-3', '-4', '-5', '-6', '-7', '-8', '-9', '-10', '-11', '-12', '-13', '-14'))
 					GROUP BY l.kat_mnl,l.nm_produk_mnl,l.uk_box_mnl,l.uk_sheet_mnl,l.flute_mnl,l.id_mnl");
+					$sStok = 0;
+					if($produk->num_rows() != 0){
+						foreach($produk->result() as $pS){
+							$qq3 = $this->db->query("SELECT*FROM m_gudang_v3 g WHERE g.id_pelanggan='0' AND g.id_produk='$pS->id_mnl' AND g.stat_s='On' ORDER BY g.tgl DESC, g.id DESC LIMIT 1");
+							($qq3->num_rows() == 0) ? $sStok += 0 : $sStok += $qq3->row('stok_akhir');
+						}
+					}
+					($sStok == 0) ? $iStok77 = '-' : $iStok77 = number_format($sStok,0,',','.');
+					$allSTOK += $sStok;
+
+					$sl0++;
+					$sIds = 'ss'.$sl0.'-'.$s->id_sales;
+					$html .= '<tr class="tr0">
+						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px">
+							<input type="hidden" id="ts11" value="">
+							<button class="btn btn-xs ab11 b11-'.$sIds.' btn-success" style="padding:1px 5px" onclick="btnPiuSales2('."'".$sIds."'".')">
+								<i style="font-size:8px" class="fas af11 f11-'.$sIds.' fa-plus"></i>
+							</button>&nbsp
+							'.$s->nm_sales.'
+						</td>
+						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right">'.$iStok77.'</td>
+					</tr>';
 
 					if($produk->num_rows() != 0){
 						// TITLE
-						$html .= '<tr class="tr1 t'.$xIDSLS.'" style="display:none">
-							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px" colspan="3">ITEM</td>
-							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">UKURAN</td>
-							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px 15px">F</td>
+						$html .= '<tr class="tr11 t11'.$sIds.'" style="display:none">
+							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">ITEM</td>
 							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">STOK <span style="font-size:13px;font-style:italic">(pcs)</span></td>
-							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">STOK <span style="font-size:13px;font-style:italic">(kg)</span></td>
-							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">OS <span style="font-size:13px;font-style:italic">(pcs)</span></td>
-							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">OS <span style="font-size:13px;font-style:italic">(kg)</span></td>
-							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">OS Unplaned <span style="font-size:13px;font-style:italic">(pcs)</span></td>
-							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">OS Unplaned <span style="font-size:13px;font-style:italic">(kg)</span></td>
-							<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">Unplanned <span style="font-size:13px;font-style:italic">(%)</span></td>
 						</tr>';
 
+						$ss0 = rand(0,100);
 						foreach($produk->result() as $p){
-
+							$ss0++;
 							(strlen($p->nm_produk_mnl) >= 35) ? $dv1 = '<div style="width:300px;white-space:normal">' : $dv1 = '';
 							(strlen($p->nm_produk_mnl) >= 35) ? $dv2 = '</div>' : $dv2 = '';
-							($p->kat_mnl == 'K_BOX') ? $ukuran = $p->uk_box_mnl : $ukuran = $p->uk_sheet_mnl;
 							($p->kat_mnl == 'K_BOX') ? $txtKET = '' : $txtKET = '[SHEET] ';
-							$html .= '<tr class="tr1 t'.$xIDSLS.'" style="vertical-align:top;display:none">
-								<td style="border:1px solid #aaa;padding:5px 5px 5px 15px" colspan="3">
-									<input type="hidden" id="ts2" value="">
+
+							// STOK
+							$qq3 = $this->db->query("SELECT*FROM m_gudang_v3 g WHERE g.id_pelanggan='0' AND g.id_produk='$p->id_mnl' AND g.stat_s='On' ORDER BY g.tgl DESC, g.id DESC LIMIT 1");
+							($qq3->num_rows() == 0) ? $iStok = '-' : $iStok = number_format($qq3->row('stok_akhir'),0,',','.');
+
+							// JIKA DATA STOK LEBIH BANYAK DARI OS
+							if($qq3->num_rows() > 0){
+								$btnDtlGDCor = ' <button type="button" class="btn btn-sm" style="padding:0" onclick="rincianGDCor('."'".$p->id_mnl."'".', '."'G'".')"><i class="fas fa-info-circle" style="color:#0d6efd"></i></button>';
+							}else{
+								$btnDtlGDCor = '';
+							}
+
+							$lIdl = 'mnl'.$sl0.$ss0.'-'.$p->id_mnl;
+							$html .= '<tr class="tr11 t11'.$sIds.'" style="vertical-align:top;display:none">
+								<td style="background:#ddd;font-weight:bold;border:1px solid #aaa;padding:5px 5px 5px 15px">
+									<input type="hidden" id="ts22" value="">
 									<div style="display:flex">
 										<div style="padding-right:5px">
-											<button class="btn btn-xs ab2 b2-'.$p->id_mnl.' btn-info" style="padding:1px 5px" onclick="btnPiuCustomer('."'".$p->id_mnl."'".')">
-												<i style="font-size:8px" class="fas af2 f2-'.$p->id_mnl.' fa-plus"></i>
+											<button class="btn btn-xs ab22 b22-'.$lIdl.' btn-info" style="padding:1px 5px" onclick="btnPiuCustomer2('."'".$lIdl."'".')">
+												<i style="font-size:8px" class="fas af22 f22-'.$lIdl.' fa-plus"></i>
 											</button>
 										</div>
 										'.$dv1.$txtKET.$p->nm_produk_mnl.$dv2.'
 									</div>
 								</td>
-								<td style="border:1px solid #aaa;padding:5px;text-align:center">'.strtolower($ukuran).'</td>
-								<td style="border:1px solid #aaa;padding:5px;text-align:center">'.$p->flute_mnl.'</td>
-								<td style="border:1px solid #aaa;padding:5px;text-align:right"></td>
-								<td style="border:1px solid #aaa;padding:5px;text-align:right"></td>
-								<td style="border:1px solid #aaa;padding:5px;text-align:right"></td>
-								<td style="border:1px solid #aaa;padding:5px;text-align:right"></td>
-								<td style="border:1px solid #aaa;padding:5px;text-align:right"></td>
-								<td style="border:1px solid #aaa;padding:5px;text-align:right"></td>
-								<td style="border:1px solid #aaa;padding:5px;text-align:center"></td>
+								<td style="background:#ddd;border:1px solid #aaa;padding:5px;text-align:right">'.$iStok.$btnDtlGDCor.'</td>
 							</tr>';
 
-							
+							// TAMPILKAN DATA CUSTOMER
+							$gCust = $this->db->query("SELECT l.id_mnl,c.* FROM trs_po p
+							INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
+							INNER JOIN m_produk i ON d.id_produk=i.id_produk
+							INNER JOIN m_produk_mnl l ON i.id_mnl=l.id_mnl
+							INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+							WHERE (p.status='Approve' AND p.status_kiriman='Open' AND l.id_mnl='$p->id_mnl' AND c.id_sales='$p->id_sales') OR
+							(p.status='Close' AND l.id_mnl='$p->id_mnl' AND c.id_sales='$p->id_sales' AND DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) IN ('-1', '-2', '-3', '-4', '-5', '-6', '-7', '-8', '-9', '-10', '-11', '-12', '-13', '-14'))
+							GROUP BY c.nm_pelanggan,c.attn,p.id_pelanggan");
+							$pp0 = rand(0,100);
+							foreach($gCust->result() as $c){
+								$pp0++;
+								($c->attn == "-" || $c->attn == "") ? $atZ = '' : $atZ = '<div style="padding-left:22px">'.$c->attn.'</div>';
+								$pIdp = 'cst'.$sl0.$ss0.$pp0.'-'.$c->id_mnl.'-'.'-'.$c->id_pelanggan;
+								$html .= '<tr class="tr22 c22'.$lIdl.'" style="vertical-align:top;display:none">
+									<td style="border:1px solid #aaa;padding:5px 5px 5px 25px">
+										<input type="hidden" id="ts33" value="">
+										<button class="btn btn-xs ab33 b33-'.$pIdp.' btn-info" style="padding:1px 5px" onclick="btnPiuProduk2('."'".$pIdp."'".')">
+											<i style="font-size:8px" class="fas af33 f33-'.$pIdp.' fa-plus"></i>
+										</button>
+										'.$c->nm_pelanggan.$atZ.'
+									</td>
+									<td style="border:1px solid #aaa;padding:5px"></td>
+								</tr>';
+
+								// TAMPIL DATA NO. PO
+								$noPO = $this->db->query("SELECT i.id_produk,p.id AS id_po,d.qty,d.bb,DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) AS exp_po,p.* FROM trs_po p
+								INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
+								INNER JOIN m_produk i ON d.id_produk=i.id_produk
+								INNER JOIN m_produk_mnl l ON i.id_mnl=l.id_mnl
+								INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+								WHERE (p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$c->id_sales' AND p.id_pelanggan='$c->id_pelanggan' AND l.id_mnl='$c->id_mnl') OR
+								(p.status='Close' AND c.id_sales='$c->id_sales' AND p.id_pelanggan='$c->id_pelanggan' AND l.id_mnl='$c->id_mnl' AND DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) IN ('-1', '-2', '-3', '-4', '-5', '-6', '-7', '-8', '-9', '-10', '-11', '-12', '-13', '-14'))
+								GROUP BY p.tgl_po,p.kode_po");
+								if($noPO->num_rows() != 0){
+									$l = 0;
+									foreach($noPO->result() as $n){
+										$l++;
+										// TIMER EXPIRED PO
+										if($n->expired_po != null && $n->status_app3 == 'Y'){
+											$dExp = date('Y-m-d', strtotime('+'.$n->expired_po.' days', strtotime(substr($n->time_app3,0,10))));
+											$dExpDiff = strtotime($dExp) - strtotime(date('Y-m-d'));
+											$dExpHari = floor($dExpDiff/60/60/24);
+											($dExpHari == 0) ? $dxDays = '' : $dxDays = ' '.$dExpHari.' HARI';
+											($dExpHari <= 0) ? $dXWaktu = 'BESOK EXPIRED' : $dXWaktu = '-'.$dxDays;
+											if($n->exp_po < 0){
+												$txtExp = str_replace('-','+',$n->exp_po);
+												$expPO = '<span class="bg-danger" style="vertical-align:top;font-weight:bold;padding:2px 4px;font-size:12px;border-radius:4px">'.$txtExp.' EXPIRED</span>';
+											}else{
+												($dExpHari <= 7) ? $tct = 'warning' : $tct = 'secondary';
+												$expPO = '<span class="bg-'.$tct.'" style="vertical-align:top;font-weight:bold;padding:2px 4px;font-size:12px;border-radius:4px">'.$dXWaktu.'</span>';
+											}
+										}else{
+											$expPO = '';
+										}
+
+										$html .= '<tr class="tr33 n33'.$pIdp.'" style="display:none">
+											<td style="background:#eee;border:1px solid #aaa;padding:5px 5px 5px 35px">
+												<b>'.$l.'.</b> '.$n->kode_po.' <span class="bg-primary" style="vertical-align:top;font-weight:bold;padding:2px 4px;font-size:12px;border-radius:4px">'.substr($n->time_app3,0,10).'</span> '.$expPO.'
+											</td>
+											<td style="background:#eee;border:1px solid #aaa;padding:5px;text-align:right"></td>
+										</tr>';
+									}
+								}
+							}
 						}
 					}
-
+				}
+				// total
+				if($sales->num_rows() > 1){
+					$html .= '<tr>
+						<td style="background:#ccc;padding:5px;border:1px solid #aaa"></td>
+						<td style="background:#ccc;padding:5px;border:1px solid #aaa;font-weight:bold;text-align:right">'.number_format($allSTOK,0,',','.').'</td>
+					</tr>';
 				}
 
 			$html .= '</table>';
@@ -324,6 +898,18 @@ class Laporan extends CI_Controller
 		($id_sales == '' || $id_sales == null) ? $wIdSls = "" : $wIdSls = "AND s.id_sales='$id_sales'";
 		// ($id_sales == '' || $id_sales == null) ? $wIdSls = "AND s.id_sales='13'" : $wIdSls = "AND s.id_sales='$id_sales'";
 		$html = '';
+
+		$dateNOW = date('Y-m-d');
+		$updateStokGlobal = $this->db->query("SELECT r.stat_s FROM m_gudang_v3 r
+		INNER JOIN m_produk i ON r.id_produk=i.id_produk
+		WHERE i.id_mnl IS NOT NULL AND r.stat_s='On' AND r.tgl < '$dateNOW'
+		GROUP BY r.stat_s;");
+		if($updateStokGlobal->num_rows() != 0){
+			$this->db->query("UPDATE m_gudang_v3 r 
+			INNER JOIN m_produk i ON r.id_produk=i.id_produk
+			SET r.stat_s='Off'
+			WHERE i.id_mnl IS NOT NULL AND r.stat_s='On' AND r.tgl < '$dateNOW'");
+		}
 
 		$sales = $this->db->query("SELECT s.nm_sales,s.id_sales FROM trs_po p
 		INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
@@ -434,6 +1020,7 @@ class Laporan extends CI_Controller
 					foreach($qq90->result() as $b24){
 						$sBStok += round($b24->stok_akhir * $b24->berat_bersih);
 					}
+					($sBStok == 0) ? $sBStok78 = '-' : $sBStok78 = number_format($sBStok,0,',','.');
 					$allSTOKBB += $sBStok;
 
 					// CEK SALES COUNT 7 HARI
@@ -471,7 +1058,7 @@ class Laporan extends CI_Controller
 							'.$s->nm_sales.$sTxt7.'
 						</td>
 						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right">'.$sStok.'</td>
-						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right">'.number_format($sBStok,0,',','.').'</td>
+						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right">'.$sBStok78.'</td>
 						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right">'.number_format($sumSales,0,',','.').'</td>
 						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right">'.number_format($sumBBSales,0,',','.').'</td>
 						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right">'.number_format($sumSalesUnp,0,',','.').'</td>
@@ -560,6 +1147,7 @@ class Laporan extends CI_Controller
 							foreach($qq89->result() as $b1){
 								$cBStok += round($b1->stok_akhir * $b1->berat_bersih);
 							}
+							($cBStok == 0) ? $cBStok9 = '-' : $cBStok9 = number_format($cBStok,0,',','.');
 
 							// CEK CUSTOMER COUNT 7 HARI
 							$cHari7 = $this->db->query("SELECT count(p.kode_po) as hari7 FROM trs_po p
@@ -606,7 +1194,7 @@ class Laporan extends CI_Controller
 							GROUP BY i.kategori,i.nm_produk,i.ukuran,i.ukuran_sheet,i.flute,i.id_produk");
 							// JIKA DATA STOK LEBIH BANYAK DARI OS
 							if($qq2->num_rows() > 0){
-								$btnDtlGDCor = ' <button type="button" class="btn btn-sm" style="padding:0" onclick="rincianGDCor('."'".$r->id_pelanggan."'".')"><i class="fas fa-info-circle" style="color:#0d6efd"></i></button>';
+								$btnDtlGDCor = ' <button type="button" class="btn btn-sm" style="padding:0" onclick="rincianGDCor('."'".$r->id_pelanggan."'".', '."'C'".')"><i class="fas fa-info-circle" style="color:#0d6efd"></i></button>';
 							}else{
 								$btnDtlGDCor = '';
 							}
@@ -620,7 +1208,7 @@ class Laporan extends CI_Controller
 									'.$r->nm_pelanggan.$cTxt7.$atZ.'
 								</td>
 								<td style="background:#ddd;border:1px solid #aaa;vertical-align:top;font-weight:bold;padding:5px;text-align:right">'.$cStok.$btnDtlGDCor.'</td>
-								<td style="background:#ddd;border:1px solid #aaa;vertical-align:top;font-weight:bold;padding:5px;text-align:right">'.number_format($cBStok,0,',','.').'</td>
+								<td style="background:#ddd;border:1px solid #aaa;vertical-align:top;font-weight:bold;padding:5px;text-align:right">'.$cBStok9.'</td>
 								<td style="background:#ddd;border:1px solid #aaa;vertical-align:top;font-weight:bold;padding:5px;text-align:right">'.number_format($sumCust,0,',','.').'</td>
 								<td style="background:#ddd;border:1px solid #aaa;vertical-align:top;font-weight:bold;padding:5px;text-align:right">'.number_format($sumBBCust,0,',','.').'</td>
 								<td style="background:#ddd;border:1px solid #aaa;vertical-align:top;font-weight:bold;padding:5px;text-align:right">'.number_format($sumCustUnp,0,',','.').'</td>
@@ -858,6 +1446,7 @@ class Laporan extends CI_Controller
 	function rincianGDCor()
 	{
 		$id_pelanggan = $_POST["id_pelanggan"];
+		$opsi = $_POST["opsi"];
 		$html = '';
 
 		$html .= '<table class="table table-bordered table-striped" style="margin:0;border:0;color:#000">
@@ -879,11 +1468,27 @@ class Laporan extends CI_Controller
 				<th style="text-align:center;padding:6px 20px">KETERANGAN</th>
 			</tr>';
 
-			$gudang = $this->db->query("SELECT*FROM m_gudang_v3 g
-			INNER JOIN m_produk p ON g.id_produk=p.id_produk AND g.id_pelanggan=p.no_customer
-			WHERE g.id_pelanggan='$id_pelanggan' AND g.stat_s='On'
-			GROUP BY g.id_pelanggan,g.id_produk
-			ORDER BY p.kategori,p.nm_produk");
+			if($opsi == 'G'){
+				$gudang = $this->db->query("SELECT g.*,
+					i.kat_mnl AS kategori,
+					i.uk_box_mnl AS ukuran,
+					i.uk_sheet_mnl AS ukuran_sheet,
+					i.nm_produk_mnl AS nm_produk,
+					i.id_mnl AS id_produk,
+					i.flute_mnl AS flute,
+					CAST('0' AS UNSIGNED) AS berat_bersih
+				FROM m_gudang_v3 g
+				INNER JOIN m_produk_mnl i ON g.id_produk=i.id_mnl
+				WHERE g.id_pelanggan='0' AND g.id_produk='$id_pelanggan' AND g.stat_s='On'
+				GROUP BY g.id_pelanggan,g.id_produk
+				ORDER BY i.kat_mnl,i.nm_produk_mnl");
+			}else{
+				$gudang = $this->db->query("SELECT*FROM m_gudang_v3 g
+				INNER JOIN m_produk p ON g.id_produk=p.id_produk AND g.id_pelanggan=p.no_customer
+				WHERE g.id_pelanggan='$id_pelanggan' AND g.stat_s='On'
+				GROUP BY g.id_pelanggan,g.id_produk
+				ORDER BY p.kategori,p.nm_produk");
+			}
 
 			$i = 0;
 			$sumStokAkhir = 0;
@@ -923,8 +1528,9 @@ class Laporan extends CI_Controller
 				INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
 				WHERE p.status!='Close' AND p.status_kiriman='Open' AND p.id_pelanggan='$id_pelanggan' AND d.id_produk='$r->id_produk'
 				GROUP BY p.status DESC,p.tgl_po,p.kode_po");
-				($cekPO->num_rows() != 0) ? $infoPO = '<button type="button" class="btn btn-sm" style="padding:0" disabled><i class="fas fa-info-circle" style="color:#0d6efd"></i></button> ' : $infoPO = '';
-				
+				($cekPO->num_rows() != 0 && $opsi == 'C') ? $infoPO = '<button type="button" class="btn btn-sm" style="padding:0" disabled><i class="fas fa-info-circle" style="color:#0d6efd"></i></button> ' : $infoPO = '';
+				($opsi == 'C') ? $kt2 = $this->m_fungsi->kualitas($r->kualitas, $r->flute) : $kt2 = '-';
+
 				$html .= '<tr style="vertical-align:top">
 					<td style="padding:6px;text-align:center">'.$i.'</td>
 					<td style="padding:6px">'.$dv1.$infoPO.$kat.$r->nm_produk.$dv2.'</td>
@@ -932,7 +1538,7 @@ class Laporan extends CI_Controller
 					<td style="padding:6px">'.$upDt.'</td>
 					<td style="padding:6px;text-align:center">'.strtolower($uk).'</td>
 					<td style="padding:6px;text-align:center">'.$r->flute.'</td>
-					<td style="padding:6px;text-align:center">'.$this->m_fungsi->kualitas($r->kualitas, $r->flute).'</td>
+					<td style="padding:6px;text-align:center">'.$kt2.'</td>
 					<td style="padding:6px;text-align:right">'.$vSa.'</td>
 					<td style="padding:6px;text-align:right">'.$vIn2.'</td>
 					<td style="padding:6px;text-align:right">'.$vInRtr.'</td>
@@ -944,12 +1550,14 @@ class Laporan extends CI_Controller
 				</tr>';
 			}
 			// TOTAL
-			$html .= '<tr>
-				<td style="padding:6px;text-align:right;font-weight:bold" colspan="12">TOTAL</td>
-				<td style="padding:6px;text-align:right;font-weight:bold">'.number_format($sumStokAkhir).'</td>
-				<td style="padding:6px;text-align:right;font-weight:bold">'.number_format($sumTonase).'</td>
-				<td style="padding:6px"></td>
-			</tr>';
+			if($gudang->num_rows() > 1){
+				$html .= '<tr>
+					<td style="padding:6px;text-align:right;font-weight:bold" colspan="12">TOTAL</td>
+					<td style="padding:6px;text-align:right;font-weight:bold">'.number_format($sumStokAkhir).'</td>
+					<td style="padding:6px;text-align:right;font-weight:bold">'.number_format($sumTonase).'</td>
+					<td style="padding:6px"></td>
+				</tr>';
+			}
 		$html .= '</table>';
 
 		echo json_encode(array(

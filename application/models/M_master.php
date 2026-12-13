@@ -119,8 +119,29 @@ class M_master extends CI_Model{
 	{
 		$kode_lama = $_POST["kode_lama"];
 		$kode_pelanggan = $_POST["kode_pelanggan"];
+
+		$nm_pelanggan = $_POST["nm_pelanggan"];
+		$id_sales = $_POST["id_sales"];
+		$attn = $_POST["attn"];
+		$alamat = $_POST["alamat"];
+		$alamat_kirim = $_POST["alamat_kirim"];
+		$kode_pos = $_POST["kode_pos"];
+		$fax = $_POST["fax"];
+		$top1 = $_POST["top1"];
+		$no_telp = $_POST["no_telp"];
+
 		$cekKode = $this->db->query("SELECT*FROM m_pelanggan WHERE kode_unik='$kode_pelanggan'")->num_rows();
-		if($status == 'update' && $kode_lama != $kode_pelanggan && $cekKode > 0){
+		if($nm_pelanggan == "" || $id_sales == "" || $kode_pelanggan == "" || $attn == "" || $alamat == "" || $alamat_kirim == "" || $kode_pos == "" || $fax == "" || $top1 == "" || $no_telp == ""){
+			return array(
+				'data' => false,
+				'isi' => 'HARAP LENGKAPI FORM!',
+			);
+		}else if($_POST["kota_kab"] == 0 || $_POST["kota_kab"] == ''){
+			return array(
+				'data' => false,
+				'isi' => 'KABUPATEN / KOTA WAJIB DI PILIH!',
+			);
+		}else if($status == 'update' && $kode_lama != $kode_pelanggan && $cekKode > 0){
 			return array(
 				'data' => false,
 				'isi' => 'KODE PELANGGAN SUDAH ADA!',
