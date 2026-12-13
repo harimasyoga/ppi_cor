@@ -24,8 +24,13 @@
 						<h3 class="card-title" style="font-weight:bold;font-size:18px">LAPORAN OUTSTANDING PO</h3>
 					</div>
 					<div class="card-body" style="padding:12px 6px 0">
-						<div class="btn-lgs">
-							<button type="button" class="btn btn-primary btn-sm" onclick="lapOSGenStok()" title="LOAD GENERAL STOK"><i class="fas fa-spinner"></i>&nbsp&nbsp<b>GENERAL STOK</b></button>
+						<div style="display:flex">
+							<div class="btn-lgs" style="padding-right:5px">
+								<button type="button" class="btn btn-primary btn-sm" onclick="lapOSGenStok()" title="LOAD GENERAL STOK"><i class="fas fa-spinner"></i>&nbsp&nbsp<b>GENERAL STOK</b></button>
+							</div>
+							<div class="btn-lgd">
+								<button type="button" class="btn btn-primary btn-sm" onclick="lapOSDefisit()" title="LOAD DEFISIT PLAN DELIVERY"><i class="fas fa-spinner"></i>&nbsp&nbsp<b>DEFISIT PLAN DELIVERY</b></button>
+							</div>
 						</div>
 						<div style="overflow:auto;white-space:nowrap">
 							<div class="tab_general"></div>
@@ -37,9 +42,6 @@
 						</div>
 					</div>
 					<div class="card-body" style="padding:12px 6px">
-						<div class="btn-lgd">
-							<button type="button" class="btn btn-primary btn-sm" onclick="lapOSDefisit()" title="LOAD DEFISIT PLAN DELIVERY"><i class="fas fa-spinner"></i>&nbsp&nbsp<b>DEFISIT PLAN DELIVERY</b></button>
-						</div>
 						<div style="overflow:auto;white-space:nowrap">
 							<div class="tab_defisit"></div>
 						</div>
@@ -268,15 +270,24 @@
 
 	function lapOSDefisit() {
 		$(".tab_defisit").html('')
-		$(".btn-lgd").html('')
 		$.ajax({
 			url: '<?php echo base_url('Laporan/lapOSDefisit') ?>',
 			type: "POST",
+			beforeSend: function() {
+				swal({
+					title: 'Loading',
+					allowEscapeKey: false,
+					allowOutsideClick: false,
+					onOpen: () => {
+						swal.showLoading();
+					}
+				});
+			},
 			success: function(res) {
 				data = JSON.parse(res)
 				$(".tab_defisit").html(data.html)
 				if(data.html != ''){
-					$(".btn-lgd").html('<button type="button" class="btn btn-danger btn-sm" onclick="closeOSDefisit()" title="CLOSE"><b>CLOSE</b></button>')
+					$(".btn-lgd").html('<button type="button" class="btn btn-danger btn-sm" onclick="closeOSDefisit()" title="CLOSE"><i class="fas fa-times"></i>&nbsp&nbsp<b>DEFISIT PLAN DELIVERY</b></button>')
 					swal.close()
 				}
 			}
@@ -295,7 +306,6 @@
 
 	function lapOSGenStok() {
 		$(".tab_general").html('')
-		$(".btn-lgs").html('')
 		$.ajax({
 			url: '<?php echo base_url('Laporan/lapOSGenStok') ?>',
 			type: "POST",
@@ -313,7 +323,7 @@
 				data = JSON.parse(res)
 				$(".tab_general").html(data.html)
 				if(data.html != ''){
-					$(".btn-lgs").html('<button type="button" class="btn btn-danger btn-sm" onclick="closeOSGenStok()" title="CLOSE"><b>CLOSE</b></button>')
+					$(".btn-lgs").html('<button type="button" class="btn btn-danger btn-sm" onclick="closeOSGenStok()" title="CLOSE"><i class="fas fa-times"></i>&nbsp&nbsp<b>GENERAL STOK</b></button>')
 					swal.close()
 				}
 			}
