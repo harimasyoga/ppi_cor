@@ -11322,7 +11322,7 @@ class Logistik extends CI_Controller
 				$totalHarga += $weightXPo;
 			}
 		}else{
-			$sqlLabel = $this->db->query("SELECT*FROM $sltDetail WHERE no_invoice='$no_invoice' GROUP BY nm_ker DESC,g_label ASC,no_po");
+			$sqlLabel = $this->db->query("SELECT*FROM $sltDetail WHERE no_invoice='$no_invoice' GROUP BY no_surat,nm_ker,g_label,no_po");
 			// TAMPILKAN DULU LABEL
 			$totalHarga = 0;
 			foreach($sqlLabel->result() as $label){
