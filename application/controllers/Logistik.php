@@ -16824,6 +16824,7 @@ class Logistik extends CI_Controller
 							<td style="background:#f2f2f2;padding:6px 14px;font-weight:bold;text-align:center;border:1px solid #dee2e6">BI</td>
 							<td style="background:#f2f2f2;padding:6px;font-weight:bold;text-align:center;border:1px solid #dee2e6">COBB</td>
 							<td style="background:#f2f2f2;padding:6px;font-weight:bold;text-align:center;border:1px solid #dee2e6">MOIS</td>
+							<td style="background:#f2f2f2;padding:6px;font-weight:bold;text-align:center;border:1px solid #dee2e6">ROUG</td>
 						';
 					// }
 					$html .= '<td style="background:#f2f2f2;padding:6px;font-weight:bold;text-align:center;border:1px solid #dee2e6">STATUS</td>
@@ -16880,12 +16881,14 @@ class Logistik extends CI_Controller
 							($r->bi != 0) ? $bi = round($r->bi,2) : $bi = '-';
 							($r->cobb != 0) ? $cobb = $r->cobb : $cobb = '-';
 							($r->moisture != 0) ? $moisture = round($r->moisture,2) : $moisture = '-';
+							($r->roughness != 0) ? $roughness = $r->roughness : $roughness = '-';
 							$html .= '
 								<td style="padding:6px;text-align:center;border:1px solid #dee2e6">'.$g_ac.'</td>
 								<td style="padding:6px;text-align:center;border:1px solid #dee2e6">'.$rct.'</td>
 								<td style="padding:6px;text-align:center;border:1px solid #dee2e6">'.$bi.'</td>
 								<td style="padding:6px;text-align:center;border:1px solid #dee2e6">'.$cobb.'</td>
 								<td style="padding:6px;text-align:center;border:1px solid #dee2e6">'.$moisture.'</td>
+								<td style="padding:6px;text-align:center;border:1px solid #dee2e6">'.$roughness.'</td>
 							';
 						// }
 						$html .= '<td style="padding:6px;text-align:center;border;border:1px solid #dee2e6">'.$pStt.'</td>
@@ -16896,7 +16899,7 @@ class Logistik extends CI_Controller
 				// TOTAL
 				if($qR->num_rows() > 1){
 					$html .= '<tr>
-						<td style="background:#f2f2f2;padding:6px;font-weight:bold;text-align:center;border:1px solid #dee2e6;text-align:right" colspan="6">TOTAL BERAT</td>
+						<td style="background:#f2f2f2;padding:6px;font-weight:bold;text-align:center;border:1px solid #dee2e6;text-align:right" colspan="7">TOTAL BERAT</td>
 						<td style="background:#f2f2f2;padding:6px;font-weight:bold;text-align:center;border:1px solid #dee2e6">'.number_format($sumWeight,0,',','.').'</td>
 						<td style="background:#f2f2f2;padding:6px;font-weight:bold;text-align:center;border:1px solid #dee2e6" colspan="9"></td>
 					</tr>';

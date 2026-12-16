@@ -5377,6 +5377,7 @@ class M_logistik extends CI_Model
 					'bi' => $r->bi,
 					'cobb' => $r->cobb,
 					'moisture' => $r->moisture,
+					'roughness' => $r->roughness,
 					'rm' => $r->rm,
 					'dari' => $o,
 					'created_at' => date('Y-m-d H:i:s'),
