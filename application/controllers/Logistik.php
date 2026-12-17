@@ -7133,7 +7133,7 @@ class Logistik extends CI_Controller
 				// PERHITUNGAN
 				$queryd = $this->db->query("SELECT SUM(harga*hasil) AS jumlah FROM invoice_detail WHERE no_invoice='$r->no_invoice'")->row();
 				// DISC
-				($r->disc != 0) ? $subTotal = $queryd->jumlah - ($queryd->jumlah * ($r->disc/100)) : $subTotal = $queryd->jumlah;
+				($r->disc != 0) ? $subTotal = $queryd->jumlah - ($queryd->jumlah * (round($r->disc,2)/100)) : $subTotal = $queryd->jumlah;
 				// PPN
 				$ppn11 = 0.11 * $subTotal; 
 				$pph22 = 0.001 * $subTotal;
@@ -9792,94 +9792,63 @@ class Logistik extends CI_Controller
 
 	function Insert_inv()
 	{
-
-		if($this->session->userdata('username'))
-		{
-
+		if($this->session->userdata('username')){
 			$sts_input    = $this->input->post('sts_input');
-			if($sts_input=='add')
-			{
+			if($sts_input=='add'){
 				$c_no_inv_kd   = $this->input->post('no_inv_kd');
 				$c_no_inv      = $this->input->post('no_inv');
 				$c_no_inv_tgl  = $this->input->post('no_inv_tgl');
 				$cek_inv       = $this->input->post('cek_inv');
-
 				$no_inv_ok     = $c_no_inv_kd.''.$c_no_inv.''.$c_no_inv_tgl;
 				$query_cek_no  = $this->db->query("SELECT*FROM invoice_header where no_invoice='$no_inv_ok' ")->num_rows();
-
-				if($query_cek_no>0)
-				{
+				if($query_cek_no>0){
 					echo json_encode(array("status" => "3","id" => '0'));
 				}else{
-					
 					$c_type_po    = $this->input->post('type_po');
 					$c_pajak      = $this->input->post('pajak');
 					$tgl_inv      = $this->input->post('tgl_inv');
 					$tanggal      = explode('-',$tgl_inv);
 					$tahun        = $tanggal[0];
-
 					$asc         = $this->m_logistik->save_invoice();
-			
 					if($asc){
-			
-						($c_type_po=='roll')? $type_ok=$c_type_po : $type_ok='SHEET_BOX';
-				
-						($c_pajak=='nonppn')? $pajak_ok='non' : $pajak_ok='ppn';
-				
+						($c_type_po=='roll') ? $type_ok=$c_type_po : $type_ok='SHEET_BOX';
+						($c_pajak=='nonppn') ? $pajak_ok='non' : $pajak_ok='ppn';
 						$no_urut    = $this->m_fungsi->tampil_no_urut($type_ok.'_'.$pajak_ok.'_'.$tahun);
 						$kode_ok    = $type_ok.'_'.$pajak_ok.'_'.$tahun;
-
-						if($cek_inv =='baru')
-						{
+						if($cek_inv =='baru'){
 							$this->db->query("UPDATE m_urut set no_urut=$no_urut+1 where kode='$kode_ok' ");
 						}else{
-							
-							if($c_no_inv == $no_urut)
-							{
+							if($c_no_inv == $no_urut){
 								$this->db->query("UPDATE m_urut set no_urut=$no_urut+1 where kode='$kode_ok' ");
 							}
 						}
-			
 						echo json_encode(array("status" =>"1","id" => $asc));
-			
 					}else{
 						echo json_encode(array("status" => "2","id" => $asc));
-			
 					}
-
 				}
 			}else{
-
 				$c_no_inv_kd    = $this->input->post('no_inv_kd');
 				$c_no_inv       = $this->input->post('no_inv');
 				$c_no_inv_tgl   = $this->input->post('no_inv_tgl');
 				$no_inv_old     = $this->input->post('no_inv_old');
-
+				$disc 			= $this->input->post('disc_input');
 				$no_inv_ok      = $c_no_inv_kd.''.$c_no_inv.''.$c_no_inv_tgl;
-
 				$query_cek_no   = $this->db->query("SELECT*FROM invoice_header where no_invoice='$no_inv_ok' and no_invoice <> '$no_inv_old' ")->num_rows();
-
-				if($query_cek_no>0)
-				{
+				if($query_cek_no>0){
 					echo json_encode(array("status" => "3","id" => '0'));
+				}else if($disc < 0 || $disc >= 100){
+					echo json_encode(array("status" => "4","id" => '0'));
 				}else{
-					
 					$asc = $this->m_logistik->update_invoice();
-			
 					if($asc){			
 						echo json_encode(array("status" =>"1","id" => $asc));
-			
 					}else{
 						echo json_encode(array("status" => "2","id" => $asc));
-			
 					}
-
 				}
-
 			}
-
 		}
-		
 	}
 
 	function update_inv()
@@ -11362,7 +11331,7 @@ class Logistik extends CI_Controller
 		// JIKA ADA DISCOUNT
 		if($data_detail->disc != 0){
 			$d = 1;
-			$subTotal = $totalHarga - ($totalHarga * ($data_detail->disc/100));
+			$subTotal = $totalHarga - ($totalHarga * (round($data_detail->disc,2)/100));
 		}else{
 			$d = 0;
 			$subTotal = $totalHarga;
@@ -11425,9 +11394,9 @@ class Logistik extends CI_Controller
 		// DISCOUNT
 		if($opsi2 == ''){
 			if($data_detail->disc != 0){
-				$txtDisc = $totalHarga * ($data_detail->disc/100);
+				$txtDisc = $totalHarga * (round($data_detail->disc,2)/100);
 				$html .= '<tr>
-					<td style="border:0;font-weight:bold;padding:5px 0 0 15px" colspan="2">Discount '.$data_detail->disc.'%</td>
+					<td style="border:0;font-weight:bold;padding:5px 0 0 15px" colspan="2">Discount '.round($data_detail->disc,2).'%</td>
 					<td style="border:0;font-weight:bold;padding:'.$pRP.'">Rp</td>
 					<td style="border:0;font-weight:bold;padding:5px 0;text-align:right">'.number_format($txtDisc, 0, ",", ".").'</td>
 				</tr>';

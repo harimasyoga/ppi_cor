@@ -2386,6 +2386,16 @@
 						confirmButtonText: "OK"
 					});
 					return;
+				} else if (data.status == '4') {
+					swal.close();
+					swal({
+						title: "CEK KEMBALI",
+						html: "<p><strong>DISCOUNT</strong></p>" +
+							"ADA YANG SALAH",
+						type: "error",
+						confirmButtonText: "OK"
+					});
+					return;
 				} else {
 					swal.close();
 					swal({
@@ -3045,7 +3055,7 @@
 							<td style="text-align: center" colspan="10"></td>
 							<td style="text-align:center">DISCOUNT (%)</td>
 							<td style="text-align:center">
-								<input type="text" id="disc_input" name="disc_input" onkeyup="ubah_angka(this.value,this.id)" class="form-control" value="${cci}" autocomplete="off" placeholder="0" ${idsc}>
+								<input type="number" id="disc_input" name="disc_input" class="form-control" value="${cci}" autocomplete="off" placeholder="0" ${idsc}>
 							</td>
 							<td style="text-align:center"></td>
 						</tr>`;
@@ -3155,7 +3165,7 @@
 							<td style="text-align:center" colspan="9"></td>
 							<td style="text-align:center">DISCOUNT (%)</td>
 							<td style="text-align:center">
-								<input type="text" id="disc_input" name="disc_input" onkeyup="ubah_angka(this.value,this.id)" class="form-control" style="text-align:right" value="${cci}" autocomplete="off" placeholder="0" ${idsc}>
+								<input type="number" id="disc_input" name="disc_input" class="form-control" style="text-align:right" value="${cci}" autocomplete="off" placeholder="0" ${idsc}>
 							</td>
 							<td></td>
 						</tr>`;
