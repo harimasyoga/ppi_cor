@@ -264,6 +264,19 @@ class Laporan extends CI_Controller
 					$sLStok = ($sumSLSStok == 0) ? '-' : number_format($sumSLSStok,0,',','.');
 					$wLsStok2 = ($wLsStok == 0) ? '-' : number_format($wLsStok,0,',','.');
 
+					// REMINDER COUNT 7 HARI
+					$sHari7 = $this->db->query("SELECT count(p.kode_po) as hari7 FROM trs_po p
+					INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
+					INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+					WHERE p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$s->id_sales'
+					AND DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) IN ('0', '1', '2', '3', '4', '5', '6', '7')
+					GROUP BY c.id_sales");
+					if($sHari7->num_rows() != 0){
+						$sTxt7 = ' <span class="bg-warning" style="vertical-align:top;color:#000 !important;font-weight:bold;padding:2px 4px;font-size:12px;border-radius:4px">'.$sHari7->row()->hari7.'</span>';
+					}else{
+						$sTxt7 = '';
+					}
+
 					$s0++;
 					$s0s = 's-'.$s0.'-'.$s->id_sales;
 					$html .= '<tr class="tr0">
@@ -272,7 +285,7 @@ class Laporan extends CI_Controller
 							<button class="btn btn-xs ab111 b111-'.$s0s.' btn-success" style="padding:1px 5px" onclick="btnP1('."'".$s0s."'".')">
 								<i style="font-size:8px" class="fas af111 f111-'.$s0s.' fa-plus"></i>
 							</button>&nbsp
-							'.$s->nm_sales.'
+							'.$s->nm_sales.$sTxt7.'
 						</td>
 						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right">'.$sLStok.'</td>
 						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right">'.$wLsStok2.'</td>
@@ -369,6 +382,19 @@ class Laporan extends CI_Controller
 							$wStok = ($sumWPCSStok == 0) ? '-' : number_format($sumWPCSStok,0,',','.');
 							$wlBStok2 = ($sumWBBCust3 == 0) ? '-' : number_format($sumWBBCust3,0,',','.');
 
+							// REMINDER COUNT 7 HARI
+							$wHari7 = $this->db->query("SELECT count(p.kode_po) as hari7 FROM trs_po p
+							INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
+							INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+							WHERE p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$s->id_sales' AND c.prov='$w->prov_id' AND c.kab='$w->kab_id'
+							AND DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) IN ('0', '1', '2', '3', '4', '5', '6', '7')
+							GROUP BY c.prov,c.kab");
+							if($wHari7->num_rows() != 0){
+								$wTxt7 = ' <span class="bg-warning" style="vertical-align:top;color:#000 !important;font-weight:bold;padding:2px 4px;font-size:12px;border-radius:4px">'.$wHari7->row()->hari7.'</span>';
+							}else{
+								$wTxt7 = '';
+							}
+
 							$w0++;
 							$w0w = 'w-'.$s0.'-'.$w0;
 							$html .= '<tr class="tr111 t111'.$s0s.'" style="vertical-align:top;display:none">
@@ -379,7 +405,7 @@ class Laporan extends CI_Controller
 									</button>
 									'.$w->prov_name.'
 								</td>
-								<td style="background:#ddd;font-weight:bold;border:1px solid #aaa;padding:5px" colspan="3">'.$w->kab_name.'</td>
+								<td style="background:#ddd;font-weight:bold;border:1px solid #aaa;padding:5px" colspan="3">'.$w->kab_name.$wTxt7.'</td>
 								<td style="background:#ddd;font-weight:bold;border:1px solid #aaa;padding:5px;text-align:right">'.$wStok.'</td>
 								<td style="background:#ddd;font-weight:bold;border:1px solid #aaa;padding:5px;text-align:right">'.$wlBStok2.'</td>
 								<td style="background:#ddd;font-weight:bold;border:1px solid #aaa;padding:5px;text-align:right">'.$pengOSWily.'</td>
@@ -471,6 +497,19 @@ class Laporan extends CI_Controller
 									$cStok = ($sumSPCSStok == 0) ? '-' : number_format($sumSPCSStok,0,',','.');
 									$cBStok2 = ($sumSBBCust2 == 0) ? '-' : number_format($sumSBBCust2,0,',','.');
 
+									// REMINDER COUNT 7 HARI
+									$cHari7 = $this->db->query("SELECT count(p.kode_po) as hari7 FROM trs_po p
+									INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
+									INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+									WHERE p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$s->id_sales' AND p.id_pelanggan='$c->id_pelanggan'
+									AND DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) IN ('0', '1', '2', '3', '4', '5', '6', '7')
+									GROUP BY p.id_pelanggan");
+									if($cHari7->num_rows() != 0){
+										$cTxt7 = ' <span class="bg-warning" style="vertical-align:top;color:#000 !important;font-weight:bold;padding:2px 4px;font-size:12px;border-radius:4px">'.$cHari7->row()->hari7.'</span>';
+									}else{
+										$cTxt7 = '';
+									}
+
 									$c0++;
 									$c0c = 'c-'.$s0.'-'.$w0.'-'.$c0;
 									($c->attn == "-" || $c->attn == "") ? $atZ = '' : $atZ = '<div style="padding-left:22px">'.$c->attn.'</div>';
@@ -480,7 +519,7 @@ class Laporan extends CI_Controller
 											<button class="btn btn-xs ab333 b333-'.$c0c.' btn-info" style="padding:1px 5px" onclick="btnP3('."'".$c0c."'".')">
 												<i style="font-size:8px" class="fas af333 f333-'.$c0c.' fa-plus"></i>
 											</button>
-											'.$c->nm_pelanggan.$atZ.'
+											'.$c->nm_pelanggan.$cTxt7.$atZ.'
 										</td>
 										<td style="background:#ddd;border:1px solid #aaa;padding:5px;text-align:right">'.$cStok.'</td>
 										<td style="background:#ddd;border:1px solid #aaa;padding:5px;text-align:right">'.$cBStok2.'</td>
@@ -556,6 +595,19 @@ class Laporan extends CI_Controller
 											($qq3->num_rows() == 0) ? $iStok = '-' : $iStok = number_format($qq3->row('stok_akhir'),0,',','.');
 											($qq3->num_rows() == 0) ? $bStok = '-' : $bStok = number_format($qq3->row('stok_akhir') * $p->berat_bersih,0,',','.');
 
+											// REMINDER COUNT 7 HARI
+											$iHari7 = $this->db->query("SELECT count(p.kode_po) as hari7 FROM trs_po p
+											INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
+											INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan
+											WHERE p.status='Approve' AND p.status_kiriman='Open' AND c.id_sales='$s->id_sales' AND p.id_pelanggan='$p->id_pelanggan' and d.id_produk='$p->id_produk'
+											AND DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) IN ('0', '1', '2', '3', '4', '5', '6', '7')
+											GROUP BY d.id_produk");
+											if($iHari7->num_rows() != 0){
+												$iTxt7 = ' <span class="bg-warning" style="vertical-align:top;color:#000 !important;font-weight:bold;padding:2px 4px;font-size:12px;border-radius:4px">'.$iHari7->row()->hari7.'</span>';
+											}else{
+												$iTxt7 = '';
+											}
+
 											$p0++;
 											$p0p = 'c-'.$s0.'-'.$w0.'-'.$c0.'-'.$p0;
 											(strlen($p->nm_produk) >= 35) ? $dv1 = '<div style="width:300px;white-space:normal">' : $dv1 = '';
@@ -570,7 +622,7 @@ class Laporan extends CI_Controller
 																<i style="font-size:8px" class="fas af444 f444-'.$p0p.' fa-plus"></i>
 															</button>
 														</div>
-														'.$dv1.$txtKET.$p->nm_produk.$dv2.'
+														'.$dv1.$txtKET.$p->nm_produk.'&nbsp<div style="display:inline-block">'.$iTxt7.'</div>'.$dv2.'
 													</div>
 												</td>
 												<td style="border:1px solid #aaa;padding:5px;text-align:center">'.strtolower($p->ukuran_sheet).'</td>
@@ -1149,7 +1201,7 @@ class Laporan extends CI_Controller
 							}
 							($cBStok == 0) ? $cBStok9 = '-' : $cBStok9 = number_format($cBStok,0,',','.');
 
-							// CEK CUSTOMER COUNT 7 HARI
+							// CEK CUSTOMER COUNT 7 HARI 
 							$cHari7 = $this->db->query("SELECT count(p.kode_po) as hari7 FROM trs_po p
 							INNER JOIN trs_po_detail d ON p.no_po=d.no_po AND p.kode_po=d.kode_po
 							INNER JOIN m_pelanggan c ON p.id_pelanggan=c.id_pelanggan

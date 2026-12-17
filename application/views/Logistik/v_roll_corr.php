@@ -30,11 +30,11 @@
 			</div>
 			<div class="card-body" style="padding:12px">
 				<div style="margin:12px 0;display:flex">
-					<button type="button" class="btn btn-sm btn-primary" onclick="pRoll('list')"><i class="fas fa-list-ul"></i> <b>LIST</b></button><div style="margin-left:6px"></div>
-					<button type="button" class="btn btn-sm btn-primary" onclick="pRoll('cari')"><i class="fas fa-search"></i> <b>CARI</b></button><div style="margin-left:6px"></div>
-					<button type="button" class="btn btn-sm btn-primary" onclick="pRoll('add')"><i class="fas fa-plus"></i> <b>ADD</b></button><div style="margin-left:6px"></div>
-					<button type="button" class="btn btn-sm btn-primary" onclick="pRoll('manual')"><i class="fas fa-plus"></i> <b>MANUAL</b></button><div style="margin-left:6px"></div>
-					<button type="button" class="btn btn-sm btn-primary" onclick="pRoll('guna')"><i class="fas fa-minus"></i> <b>PENGGUNAAN</b></button><div style="margin-left:6px"></div>
+					<button type="button" class="bp blist btn btn-sm btn-primary" onclick="pRoll('list')"><i class="fas fa-list-ul"></i> <b>LIST</b></button><div style="margin-left:6px"></div>
+					<button type="button" class="bp bcari btn btn-sm btn-primary" onclick="pRoll('cari')"><i class="fas fa-search"></i> <b>CARI</b></button><div style="margin-left:6px"></div>
+					<button type="button" class="bp badd btn btn-sm btn-primary" onclick="pRoll('add')"><i class="fas fa-plus"></i> <b>ADD</b></button><div style="margin-left:6px"></div>
+					<button type="button" class="bp bmanual btn btn-sm btn-primary" onclick="pRoll('manual')"><i class="fas fa-plus"></i> <b>MANUAL</b></button><div style="margin-left:6px"></div>
+					<button type="button" class="bp bguna btn btn-sm btn-primary" onclick="pRoll('guna')"><i class="fas fa-minus"></i> <b>PENGGUNAAN</b></button><div style="margin-left:6px"></div>
 				</div>
 				<!-- list -->
 				<div class="card-list" style="display:none">
@@ -172,7 +172,7 @@
 								<?php
 									$html2 = '';
 									foreach($jenis->result() as $j2){
-										$html2 .= '<option value="'.$j2->jenis.'">'.$j2->jenis.'</option>';
+										($j2->jml == 1) ? $html2 .= '<option value="'.$j2->jenis.'">'.$j2->jenis.'</option>' : $html2 .= '';
 									}
 									echo $html2;
 								?>
@@ -442,6 +442,8 @@
 	let opsiO2 = ''
 	function pRoll(opsi){
 		opsiO2 = opsi
+		$(".bp").removeClass("btn-dark").addClass("btn-primary")
+		$(".b"+opsi).removeClass("btn-primary").addClass("btn-dark")
 		if(opsi == 'list'){
 			$("#list_nmker").trigger('change')
 			$(".card-list").show()
