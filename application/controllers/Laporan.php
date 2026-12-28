@@ -947,8 +947,8 @@ class Laporan extends CI_Controller
 	function lapOSperSales()
 	{
 		$id_sales = $this->session->userdata('id_sales');
-		($id_sales == '' || $id_sales == null) ? $wIdSls = "" : $wIdSls = "AND s.id_sales='$id_sales'";
-		// ($id_sales == '' || $id_sales == null) ? $wIdSls = "AND s.id_sales='13'" : $wIdSls = "AND s.id_sales='$id_sales'";
+		// ($id_sales == '' || $id_sales == null) ? $wIdSls = "" : $wIdSls = "AND s.id_sales='$id_sales'";
+		($id_sales == '' || $id_sales == null) ? $wIdSls = "AND s.id_sales='3'" : $wIdSls = "AND s.id_sales='$id_sales'";
 		$html = '';
 
 		$dateNOW = date('Y-m-d');
@@ -986,6 +986,8 @@ class Laporan extends CI_Controller
 					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">OS Unplanned <span style="font-size:13px;font-style:italic">(pcs)</span></td>
 					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">OS Unplanned <span style="font-size:13px;font-style:italic">(kg)</span></td>
 					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">Unplanned <span style="font-size:13px;font-style:italic">(%)</span></td>
+					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">Defisit <span style="font-size:13px;font-style:italic">(pcs)</span></td>
+					<td style="background:#ccc;padding:5px 10px;border:1px solid #aaa;font-weight:bold;text-align:center">Defisit <span style="font-size:13px;font-style:italic">(kg)</span></td>
 				</tr>';
 				$sumTot = 0;
 				$sumJet = 0;
@@ -993,6 +995,8 @@ class Laporan extends CI_Controller
 				$allSTOKBB = 0;
 				$sumTotUnp = 0;
 				$sumJetUnp = 0;
+				$allDefPCS = 0;
+				$allDefBB = 0;
 
 				// TAMPIL DATA SALES
 				foreach($sales->result() as $s){
@@ -1024,6 +1028,8 @@ class Laporan extends CI_Controller
 					$sumBBSales = 0;
 					$sumSalesUnp = 0;
 					$sumBBSalesUnp = 0;
+					$sumDefSales = 0;
+					$sumDefSalesbb = 0;
 					foreach($zItem->result() as $zi){
 						if($zi->exp_sls >= 0){
 							$zKirim = ($zi->tot_muat == null) ? 0 : $zi->tot_muat;
@@ -1036,6 +1042,26 @@ class Laporan extends CI_Controller
 							if($qtySPLAN <= $zPengiriman){
 								$sumSalesUnp += $zPengiriman - $qtySPLAN;
 								$sumBBSalesUnp += round(($zPengiriman - $qtySPLAN) * $zi->bb);
+							}
+						}
+
+						// DEFISIT
+						$DefSales = $this->db->query("SELECT d.kode_po,d.bb,s.id_dev2,
+						(SELECT r.qty_muat FROM m_rencana_kirim r WHERE r.id_pl_box IS NOT NULL AND s.timb_tgl=r.rk_tgl AND s.timb_urut=r.rk_urut AND s.id_dev=r.dev_id) AS kiriman,
+						s.* FROM trs_dev_sys s
+						INNER JOIN trs_po_detail d ON s.id_po_header=d.id
+						WHERE d.kode_po='$zi->kode_po' AND s.id_pelanggan='$zi->id_pelanggan' AND s.id_produk='$zi->id_produk'
+						AND NOT EXISTS (
+						SELECT*FROM trs_dev_sys z WHERE s.id_dev=z.id_dev2
+						)
+						GROUP BY s.id_dev");
+						if($DefSales->num_rows() != 0){
+							foreach($DefSales->result() as $dfS){
+								if($dfS->kiriman != null){
+									$dfSc = $dfS->qty_plan - $dfS->kiriman;
+									$sumDefSales += ($dfSc < 0) ? 0 : $dfSc;
+									$sumDefSalesbb += ($dfSc < 0) ? 0 : round($dfSc * $dfS->bb);
+								}
 							}
 						}
 					}
@@ -1116,6 +1142,8 @@ class Laporan extends CI_Controller
 						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right">'.number_format($sumSalesUnp,0,',','.').'</td>
 						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right">'.number_format($sumBBSalesUnp,0,',','.').'</td>
 						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:center">'.$pSOSSysSls.'</td>
+						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right">'.number_format($sumDefSales,0,',','.').'</td>
+						<td style="background:#eee;border:1px solid #aaa;font-weight:bold;padding:5px;text-align:right">'.number_format($sumDefSalesbb,0,',','.').'</td>
 					</tr>';
 
 					// TAMPIL DATA CUSTOMER
@@ -1160,6 +1188,8 @@ class Laporan extends CI_Controller
 							$sumBBCust = 0;
 							$sumCustUnp = 0;
 							$sumBBCustUnp = 0;
+							$sumDefCust = 0;
+							$sumDefCustbb = 0;
 							foreach($cItem->result() as $ci){
 								if($ci->exp_cst >= 0){
 									$cKirim = ($ci->tot_muat == null) ? 0 : $ci->tot_muat;
@@ -1172,6 +1202,26 @@ class Laporan extends CI_Controller
 									if($qtyPLAN <= $cPengiriman){
 										$sumCustUnp += $cPengiriman - $qtyPLAN;
 										$sumBBCustUnp += round(($cPengiriman - $qtyPLAN) * $ci->bb);
+									}
+								}
+
+								// DEFISIT
+								$DefCust = $this->db->query("SELECT d.kode_po,d.bb,s.id_dev2,
+								(SELECT r.qty_muat FROM m_rencana_kirim r WHERE r.id_pl_box IS NOT NULL AND s.timb_tgl=r.rk_tgl AND s.timb_urut=r.rk_urut AND s.id_dev=r.dev_id) AS kiriman,
+								s.* FROM trs_dev_sys s
+								INNER JOIN trs_po_detail d ON s.id_po_header=d.id
+								WHERE d.kode_po='$ci->kode_po' AND s.id_pelanggan='$ci->id_pelanggan' AND s.id_produk='$ci->id_produk'
+								AND NOT EXISTS (
+								SELECT*FROM trs_dev_sys z WHERE s.id_dev=z.id_dev2
+								)
+								GROUP BY s.id_dev");
+								if($DefCust->num_rows() != 0){
+									foreach($DefCust->result() as $dfC){
+										if($dfC->kiriman != null){
+											$dfCc = $dfC->qty_plan - $dfC->kiriman;
+											$sumDefCust += ($dfCc < 0) ? 0 : $dfCc;
+											$sumDefCustbb += ($dfCc < 0) ? 0 : round($dfCc * $dfC->bb);
+										}
 									}
 								}
 							}
@@ -1266,6 +1316,8 @@ class Laporan extends CI_Controller
 								<td style="background:#ddd;border:1px solid #aaa;vertical-align:top;font-weight:bold;padding:5px;text-align:right">'.number_format($sumCustUnp,0,',','.').'</td>
 								<td style="background:#ddd;border:1px solid #aaa;vertical-align:top;font-weight:bold;padding:5px;text-align:right">'.number_format($sumBBCustUnp,0,',','.').'</td>
 								<td style="background:#ddd;border:1px solid #aaa;vertical-align:top;font-weight:bold;padding:5px;text-align:center">'.$pSOSSysCust.'</td>
+								<td style="background:#ddd;border:1px solid #aaa;vertical-align:top;font-weight:bold;padding:5px;text-align:right">'.number_format($sumDefCust,0,',','.').'</td>
+								<td style="background:#ddd;border:1px solid #aaa;vertical-align:top;font-weight:bold;padding:5px;text-align:right">'.number_format($sumDefCustbb,0,',','.').'</td>
 							</tr>';
 							// TITLE
 							$html .= '<tr class="tr2 c'.$r->id_pelanggan.'" style="display:none">
@@ -1281,6 +1333,8 @@ class Laporan extends CI_Controller
 								<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">OS Unplaned <span style="font-size:13px;font-style:italic">(pcs)</span></td>
 								<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">OS Unplaned <span style="font-size:13px;font-style:italic">(kg)</span></td>
 								<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">Unplanned <span style="font-size:13px;font-style:italic">(%)</span></td>
+								<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">Defisit <span style="font-size:13px;font-style:italic">(pcs)</span></td>
+								<td style="background:#333;color:#fff;font-weight:bold;border:1px solid #666;text-align:center;padding:5px">Defisit <span style="font-size:13px;font-style:italic">(kg)</span></td>
 							</tr>';
 
 							if($produk->num_rows() != 0){
@@ -1313,6 +1367,8 @@ class Laporan extends CI_Controller
 									$sumBBItem = 0;
 									$sumItemUnp = 0;
 									$sumBBItemUnp = 0;
+									$sumDefItem = 0;
+									$sumDefItembb = 0;
 									foreach($kItem->result() as $ki){
 										if($ki->exp_kk >= 0){
 											$iKirim = ($ki->tot_muat == null) ? 0 : $ki->tot_muat;
@@ -1325,6 +1381,26 @@ class Laporan extends CI_Controller
 											if($iqtyPLAN <= $iPengiriman){
 												$sumItemUnp += $iPengiriman - $iqtyPLAN;
 												$sumBBItemUnp += round(($iPengiriman - $iqtyPLAN) * $ki->bb);
+											}
+										}
+
+										// DEFISIT
+										$DefItem = $this->db->query("SELECT d.kode_po,d.bb,s.id_dev2,
+										(SELECT r.qty_muat FROM m_rencana_kirim r WHERE r.id_pl_box IS NOT NULL AND s.timb_tgl=r.rk_tgl AND s.timb_urut=r.rk_urut AND s.id_dev=r.dev_id) AS kiriman,
+										s.* FROM trs_dev_sys s
+										INNER JOIN trs_po_detail d ON s.id_po_header=d.id
+										WHERE d.kode_po='$ki->kode_po' AND s.id_pelanggan='$ki->id_pelanggan' AND s.id_produk='$ki->id_produk'
+										AND NOT EXISTS (
+										SELECT*FROM trs_dev_sys z WHERE s.id_dev=z.id_dev2
+										)
+										GROUP BY s.id_dev");
+										if($DefItem->num_rows() != 0){
+											foreach($DefItem->result() as $dfp){
+												if($dfp->kiriman != null){
+													$dfpc = $dfp->qty_plan - $dfp->kiriman;
+													$sumDefItem += ($dfpc < 0) ? 0 : $dfpc;
+													$sumDefItembb += ($dfpc < 0) ? 0 : round($dfpc * $dfp->bb);
+												}
 											}
 										}
 									}
@@ -1390,6 +1466,8 @@ class Laporan extends CI_Controller
 										<td style="border:1px solid #aaa;padding:5px;text-align:right">'.number_format($sumItemUnp,0,',','.').'</td>
 										<td style="border:1px solid #aaa;padding:5px;text-align:right">'.number_format($sumBBItemUnp,0,',','.').'</td>
 										<td style="border:1px solid #aaa;padding:5px;text-align:center">'.$pSOSSysI.'</td>
+										<td style="border:1px solid #aaa;padding:5px;text-align:right">'.number_format($sumDefItem,0,',','.').'</td>
+										<td style="border:1px solid #aaa;padding:5px;text-align:right">'.number_format($sumDefItembb,0,',','.').'</td>
 									</tr>';
 
 									// TAMPIL DATA NO. PO
@@ -1453,6 +1531,36 @@ class Laporan extends CI_Controller
 												$expPO = ''; $OSSys = 0; $OSSysKG = 0; $pSOSSys = 0; $txtSisa = 0; $txtBB = 0;
 											}
 
+											// DEFISIT
+											$DefNOPO = $this->db->query("SELECT d.kode_po,d.bb,s.id_dev2,
+											(SELECT r.qty_muat FROM m_rencana_kirim r WHERE r.id_pl_box IS NOT NULL AND s.timb_tgl=r.rk_tgl AND s.timb_urut=r.rk_urut AND s.id_dev=r.dev_id) AS kiriman,
+											s.* FROM trs_dev_sys s
+											INNER JOIN trs_po_detail d ON s.id_po_header=d.id
+											WHERE d.kode_po='$n->kode_po' AND s.id_pelanggan='$n->id_pelanggan' AND s.id_produk='$n->id_produk'
+											AND NOT EXISTS (
+											SELECT*FROM trs_dev_sys z WHERE s.id_dev=z.id_dev2
+											)
+											GROUP BY s.id_dev");
+											$htmlDefNOPO = '';
+											$sumDefNOPO = 0;
+											$sumDefNOPObb = 0;
+											if($DefNOPO->num_rows() != 0){
+												foreach($DefNOPO->result() as $dfi){
+													if($dfi->kiriman != null){
+														$df2Is = $dfi->qty_plan - $dfi->kiriman;
+														// $bbIsis = ($df2Is < 0) ? 0 : round($df2Is * $dfi->bb);
+														// if($df2Is > 0){
+														// 	$htmlDefNOPO .= '<div>qty : '.$dfi->qty_plan.' - kiriman : '.$dfi->kiriman.' - pcs defisit : '.$df2Is.' - bb defisit : '.$bbIsis.'</div>';
+														// }
+														$sumDefNOPO += ($df2Is < 0) ? 0 : $df2Is;
+														$sumDefNOPObb += ($df2Is < 0) ? 0 : round($df2Is * $dfi->bb);
+													}
+												}
+												// $htmlDefNOPO .= '<div>---</div>';
+												// $htmlDefNOPO .= '<div>sum pcs defisit : '.$sumDefNOPO.'</div>';
+												// $htmlDefNOPO .= '<div>sum bb defisit : '.$sumDefNOPObb.'</div>';
+											}
+
 											$html .= '<tr class="tr3 n'.$n->id_produk.'" style="display:none">
 												<td style="background:#eee;border:1px solid #aaa;padding:5px 5px 5px 35px" colspan="7">
 													<b>'.$l.'.</b> '.$n->kode_po.' <span class="bg-primary" style="vertical-align:top;font-weight:bold;padding:2px 4px;font-size:12px;border-radius:4px">'.substr($n->time_app3,0,10).'</span> '.$expPO.'
@@ -1462,6 +1570,8 @@ class Laporan extends CI_Controller
 												<td style="background:#eee;border:1px solid #aaa;padding:5px;text-align:right">'.number_format($OSSys,0,',','.').'</td>
 												<td style="background:#eee;border:1px solid #aaa;padding:5px;text-align:right">'.$OSSysKG.'</td>
 												<td style="background:#eee;border:1px solid #aaa;padding:5px;text-align:center">'.$pSOSSys.'</td>
+												<td style="background:#eee;border:1px solid #aaa;padding:5px;text-align:right">'.number_format($sumDefNOPO,0,',','.').'</td>
+												<td style="background:#eee;border:1px solid #aaa;padding:5px;text-align:right">'.number_format($sumDefNOPObb,0,',','.').'</td>
 											</tr>';
 										}
 									}
@@ -1473,6 +1583,8 @@ class Laporan extends CI_Controller
 					$sumTot += $sumBBSales;
 					$sumTotUnp += $sumSalesUnp;
 					$sumJetUnp += $sumBBSalesUnp;
+					$allDefPCS += $sumDefSales;
+					$allDefBB += $sumDefSalesbb;
 				}
 				// TOTAL
 				// %%
@@ -1486,6 +1598,8 @@ class Laporan extends CI_Controller
 					<td style="background:#ccc;padding:5px;border:1px solid #aaa;font-weight:bold;text-align:right">'.number_format($sumTotUnp, 0, ',', '.').'</td>
 					<td style="background:#ccc;padding:5px;border:1px solid #aaa;font-weight:bold;text-align:right">'.number_format($sumJetUnp, 0, ',', '.').'</td>
 					<td style="background:#ccc;padding:5px;border:1px solid #aaa;font-weight:bold;text-align:center">'.$sumPersen.'</td>
+					<td style="background:#ccc;padding:5px;border:1px solid #aaa;font-weight:bold;text-align:right">'.number_format($allDefPCS, 0, ',', '.').'</td>
+					<td style="background:#ccc;padding:5px;border:1px solid #aaa;font-weight:bold;text-align:right">'.number_format($allDefBB, 0, ',', '.').'</td>
 				</tr>';
 			$html .= '</table>';
 		}
