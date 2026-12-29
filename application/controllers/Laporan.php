@@ -217,6 +217,8 @@ class Laporan extends CI_Controller
 					$sumSLs = 0;
 					$sumBBSLs = 0;
 					$sumKKSLs = 0;
+					$allDefSalesPCS = 0;
+					$allDefSalesBB = 0;
 					foreach($kSaLes->result() as $s1Ls){
 						if($s1Ls->exp_kk >= 0){
 							$iKirim = ($s1Ls->tot_muat == null) ? 0 : $s1Ls->tot_muat;
@@ -224,22 +226,55 @@ class Laporan extends CI_Controller
 							$iPengiriman = $s1Ls->qty - ($iKirim - $iRetur);
 							$sumSLs += ($iPengiriman <= 0) ? 0 : $iPengiriman;
 							$sumBBSLs += ($iPengiriman <= 0) ? 0 : round($iPengiriman * $s1Ls->bb);
-							// KUBIKASI
-							if($s1Ls->flute == 'BF'){
-								$tLs2 = 0.3;
-							}else if($s1Ls->flute == 'CF'){
-								$tLs2 = 0.4;
-							}else{
-								$tLs2 = 0.7;
-							}
-							($iPengiriman <= 0) ? $intS2 = 0 : $intS2 = ($iPengiriman <= 0) ? 0 : $iPengiriman;
-							($iPengiriman <= 0) ? $tDF2 = 0 : $tDF2 = ($s1Ls->ukuran_sheet_p / 1000) * ($s1Ls->ukuran_sheet_l / 1000) * $tLs2;
-							$sumKKSLs += round(($tDF2 * $intS2) / 100,2);
+						}else{
+							$iPengiriman = 0;
 						}
+						// DEFISIT
+						$DefSales = $this->db->query("SELECT d.kode_po,d.bb,s.id_dev2,
+						(SELECT r.qty_muat FROM m_rencana_kirim r WHERE r.id_pl_box IS NOT NULL AND s.timb_tgl=r.rk_tgl AND s.timb_urut=r.rk_urut AND s.id_dev=r.dev_id) AS kiriman,
+						s.* FROM trs_dev_sys s
+						INNER JOIN trs_po_detail d ON s.id_po_header=d.id
+						WHERE d.kode_po='$s1Ls->kode_po' AND s.id_pelanggan='$s1Ls->id_pelanggan' AND s.id_produk='$s1Ls->id_produk'
+						AND NOT EXISTS (
+						SELECT*FROM trs_dev_sys z WHERE s.id_dev=z.id_dev2
+						)
+						GROUP BY s.id_dev");
+						$sumDefSales = 0;
+						$sumDefSalesbb = 0;
+						if($DefSales->num_rows() != 0 && $iPengiriman > 0){
+							foreach($DefSales->result() as $dfc){
+								if($dfc->kiriman != null){
+									$dfcc = $dfc->qty_plan - $dfc->kiriman;
+									$sumDefSales += ($dfcc <= 0) ? 0 : $dfcc;
+									$sumDefSalesbb += ($dfcc <= 0) ? 0 : round($dfcc * $dfc->bb);
+								}
+							}
+						}
+						// DEFISIT
+						if($iPengiriman > $sumDefSales){
+							$intDefSalesPCS = $sumDefSales;
+							$allDefSalesPCS += $sumDefSales;
+							$allDefSalesBB += $sumDefSalesbb;
+						}else{
+							$intDefSalesPCS = ($iPengiriman <= 0) ? 0 : $iPengiriman;
+							$allDefSalesPCS += ($iPengiriman <= 0) ? 0 : $iPengiriman;
+							$allDefSalesBB += ($iPengiriman <= 0) ? 0 : round($iPengiriman * $s1Ls->bb);
+						}
+						// KUBIKASI
+						if($s1Ls->flute == 'BF'){
+							$tLs2 = 0.3;
+						}else if($s1Ls->flute == 'CF'){
+							$tLs2 = 0.4;
+						}else{
+							$tLs2 = 0.7;
+						}
+						($intDefSalesPCS <= 0) ? $intS2 = 0 : $intS2 = ($intDefSalesPCS <= 0) ? 0 : $intDefSalesPCS;
+						($intDefSalesPCS <= 0) ? $tDF2 = 0 : $tDF2 = ($s1Ls->ukuran_sheet_p / 1000) * ($s1Ls->ukuran_sheet_l / 1000) * $tLs2;
+						$sumKKSLs += round(($tDF2 * $intS2) / 100,2);
 					}
 					// %%
-					($sumSLs > 0) ? $pengOSWily = number_format($sumSLs,0,',','.') : $pengOSWily = 0;
-					($sumBBSLs > 0) ? $pengBBWily = number_format($sumBBSLs,0,',','.') : $pengBBWily = 0;
+					($allDefSalesPCS > 0) ? $pengOSWily = number_format($allDefSalesPCS,0,',','.') : $pengOSWily = 0;
+					($allDefSalesBB > 0) ? $pengBBWily = number_format($allDefSalesBB,0,',','.') : $pengBBWily = 0;
 
 					// STOK DAN BB
 					$kSaLes2 = $this->db->query("SELECT d.id_produk FROM trs_po p
@@ -333,6 +368,8 @@ class Laporan extends CI_Controller
 							$sumWily = 0;
 							$sumBBWily = 0;
 							$sumKKWily = 0;
+							$allDefWillPCS = 0;
+							$allDefWillBB = 0;
 							foreach($kWilayah->result() as $wil){
 								if($wil->exp_kk >= 0){
 									$iKirim = ($wil->tot_muat == null) ? 0 : $wil->tot_muat;
@@ -340,22 +377,55 @@ class Laporan extends CI_Controller
 									$iPengiriman = $wil->qty - ($iKirim - $iRetur);
 									$sumWily += ($iPengiriman <= 0) ? 0 : $iPengiriman;
 									$sumBBWily += ($iPengiriman <= 0) ? 0 : round($iPengiriman * $wil->bb);
-									// KUBIKASI
-									if($wil->flute == 'BF'){
-										$tTW2 = 0.3;
-									}else if($wil->flute == 'CF'){
-										$tTW2 = 0.4;
-									}else{
-										$tTW2 = 0.7;
-									}
-									($iPengiriman <= 0) ? $intS2 = 0 : $intS2 = ($iPengiriman <= 0) ? 0 : $iPengiriman;
-									($iPengiriman <= 0) ? $tDF2 = 0 : $tDF2 = ($wil->ukuran_sheet_p / 1000) * ($wil->ukuran_sheet_l / 1000) * $tTW2;
-									$sumKKWily += round(($tDF2 * $intS2) / 100,2);
+								}else{
+									$iPengiriman = 0;
 								}
+								// DEFISIT
+								$DefWill = $this->db->query("SELECT d.kode_po,d.bb,s.id_dev2,
+								(SELECT r.qty_muat FROM m_rencana_kirim r WHERE r.id_pl_box IS NOT NULL AND s.timb_tgl=r.rk_tgl AND s.timb_urut=r.rk_urut AND s.id_dev=r.dev_id) AS kiriman,
+								s.* FROM trs_dev_sys s
+								INNER JOIN trs_po_detail d ON s.id_po_header=d.id
+								WHERE d.kode_po='$wil->kode_po' AND s.id_pelanggan='$wil->id_pelanggan' AND s.id_produk='$wil->id_produk'
+								AND NOT EXISTS (
+								SELECT*FROM trs_dev_sys z WHERE s.id_dev=z.id_dev2
+								)
+								GROUP BY s.id_dev");
+								$sumDefWill = 0;
+								$sumDefWillbb = 0;
+								if($DefWill->num_rows() != 0 && $iPengiriman > 0){
+									foreach($DefWill->result() as $dfc){
+										if($dfc->kiriman != null){
+											$dfcc = $dfc->qty_plan - $dfc->kiriman;
+											$sumDefWill += ($dfcc <= 0) ? 0 : $dfcc;
+											$sumDefWillbb += ($dfcc <= 0) ? 0 : round($dfcc * $dfc->bb);
+										}
+									}
+								}
+								// DEFISIT
+								if($iPengiriman > $sumDefWill){
+									$intDefWillPCS = $sumDefWill;
+									$allDefWillPCS += $sumDefWill;
+									$allDefWillBB += $sumDefWillbb;
+								}else{
+									$intDefWillPCS = ($iPengiriman <= 0) ? 0 : $iPengiriman;
+									$allDefWillPCS += ($iPengiriman <= 0) ? 0 : $iPengiriman;
+									$allDefWillBB += ($iPengiriman <= 0) ? 0 : round($iPengiriman * $wil->bb);
+								}
+								// KUBIKASI
+								if($wil->flute == 'BF'){
+									$tTW2 = 0.3;
+								}else if($wil->flute == 'CF'){
+									$tTW2 = 0.4;
+								}else{
+									$tTW2 = 0.7;
+								}
+								($intDefWillPCS <= 0) ? $intS2 = 0 : $intS2 = ($intDefWillPCS <= 0) ? 0 : $intDefWillPCS;
+								($intDefWillPCS <= 0) ? $tDF2 = 0 : $tDF2 = ($wil->ukuran_sheet_p / 1000) * ($wil->ukuran_sheet_l / 1000) * $tTW2;
+								$sumKKWily += round(($tDF2 * $intS2) / 100,2);
 							}
 							// %%
-							($sumWily > 0) ? $pengOSWily = number_format($sumWily,0,',','.') : $pengOSWily = 0;
-							($sumBBWily > 0) ? $pengBBWily = number_format($sumBBWily,0,',','.') : $pengBBWily = 0;
+							($allDefWillPCS > 0) ? $pengOSWily = number_format($allDefWillPCS,0,',','.') : $pengOSWily = 0;
+							($allDefWillBB > 0) ? $pengBBWily = number_format($allDefWillBB,0,',','.') : $pengBBWily = 0;
 
 							// STOK DAN BB
 							$bWilt3 = $this->db->query("SELECT DATEDIFF(SUBSTRING(DATE_ADD(p.time_app3, INTERVAL p.expired_po DAY), 1, 10), CURDATE()) AS exp_kk, d.id_produk FROM trs_po p
@@ -450,6 +520,8 @@ class Laporan extends CI_Controller
 									$sumCust = 0;
 									$sumBBCust = 0;
 									$sumKKCust = 0;
+									$allDefCustPCS = 0;
+									$allDefCustBB = 0;
 									foreach($kCust->result() as $czi){
 										if($czi->exp_kk >= 0){
 											$iKirim = ($czi->tot_muat == null) ? 0 : $czi->tot_muat;
@@ -457,22 +529,55 @@ class Laporan extends CI_Controller
 											$iPengiriman = $czi->qty - ($iKirim - $iRetur);
 											$sumCust += ($iPengiriman <= 0) ? 0 : $iPengiriman;
 											$sumBBCust += ($iPengiriman <= 0) ? 0 : round($iPengiriman * $czi->bb);
-											// KUBIKASI
-											if($czi->flute == 'BF'){
-												$tIT2 = 0.3;
-											}else if($czi->flute == 'CF'){
-												$tIT2 = 0.4;
-											}else{
-												$tIT2 = 0.7;
-											}
-											($iPengiriman <= 0) ? $intS2 = 0 : $intS2 = ($iPengiriman <= 0) ? 0 : $iPengiriman;
-											($iPengiriman <= 0) ? $tDF2 = 0 : $tDF2 = ($czi->ukuran_sheet_p / 1000) * ($czi->ukuran_sheet_l / 1000) * $tIT2;
-											$sumKKCust += round(($tDF2 * $intS2) / 100,2);
+										}else{
+											$iPengiriman = 0;
 										}
+										// DEFISIT
+										$DefCust = $this->db->query("SELECT d.kode_po,d.bb,s.id_dev2,
+										(SELECT r.qty_muat FROM m_rencana_kirim r WHERE r.id_pl_box IS NOT NULL AND s.timb_tgl=r.rk_tgl AND s.timb_urut=r.rk_urut AND s.id_dev=r.dev_id) AS kiriman,
+										s.* FROM trs_dev_sys s
+										INNER JOIN trs_po_detail d ON s.id_po_header=d.id
+										WHERE d.kode_po='$czi->kode_po' AND s.id_pelanggan='$czi->id_pelanggan' AND s.id_produk='$czi->id_produk'
+										AND NOT EXISTS (
+										SELECT*FROM trs_dev_sys z WHERE s.id_dev=z.id_dev2
+										)
+										GROUP BY s.id_dev");
+										$sumDefCust = 0;
+										$sumDefCustbb = 0;
+										if($DefCust->num_rows() != 0 && $iPengiriman > 0){
+											foreach($DefCust->result() as $dfc){
+												if($dfc->kiriman != null){
+													$dfcc = $dfc->qty_plan - $dfc->kiriman;
+													$sumDefCust += ($dfcc <= 0) ? 0 : $dfcc;
+													$sumDefCustbb += ($dfcc <= 0) ? 0 : round($dfcc * $dfc->bb);
+												}
+											}
+										}
+										// DEFISIT
+										if($iPengiriman > $sumDefCust){
+											$intDefCustPCS = $sumDefCust;
+											$allDefCustPCS += $sumDefCust;
+											$allDefCustBB += $sumDefCustbb;
+										}else{
+											$intDefCustPCS = ($iPengiriman <= 0) ? 0 : $iPengiriman;
+											$allDefCustPCS += ($iPengiriman <= 0) ? 0 : $iPengiriman;
+											$allDefCustBB += ($iPengiriman <= 0) ? 0 : round($iPengiriman * $czi->bb);
+										}
+										// KUBIKASI
+										if($czi->flute == 'BF'){
+											$tIT2 = 0.3;
+										}else if($czi->flute == 'CF'){
+											$tIT2 = 0.4;
+										}else{
+											$tIT2 = 0.7;
+										}
+										($intDefCustPCS <= 0) ? $intS2 = 0 : $intS2 = ($intDefCustPCS <= 0) ? 0 : $intDefCustPCS;
+										($intDefCustPCS <= 0) ? $tDF2 = 0 : $tDF2 = ($czi->ukuran_sheet_p / 1000) * ($czi->ukuran_sheet_l / 1000) * $tIT2;
+										$sumKKCust += round(($tDF2 * $intS2) / 100,2);
 									}
 									// %%
-									($sumCust > 0) ? $pengOSCust = number_format($sumCust,0,',','.') : $pengOSCust = 0;
-									($sumBBCust > 0) ? $pengBBCust = number_format($sumBBCust,0,',','.') : $pengBBCust = 0;
+									($allDefCustPCS > 0) ? $pengOSCust = number_format($allDefCustPCS,0,',','.') : $pengOSCust = 0;
+									($allDefCustBB > 0) ? $pengBBCust = number_format($allDefCustBB,0,',','.') : $pengBBCust = 0;
 
 									// STOK DAN BB
 									$bCustt2 = $this->db->query("SELECT d.id_produk FROM trs_po p
@@ -566,6 +671,8 @@ class Laporan extends CI_Controller
 											$sumItem = 0;
 											$sumBBItem = 0;
 											$sumKKItem = 0;
+											$allDefItemPCS = 0;
+											$allDefItemBB = 0;
 											foreach($kItem->result() as $ki){
 												if($ki->exp_kk >= 0){
 													$iKirim = ($ki->tot_muat == null) ? 0 : $ki->tot_muat;
@@ -573,22 +680,56 @@ class Laporan extends CI_Controller
 													$iPengiriman = $ki->qty - ($iKirim - $iRetur);
 													$sumItem += ($iPengiriman <= 0) ? 0 : $iPengiriman;
 													$sumBBItem += ($iPengiriman <= 0) ? 0 : round($iPengiriman * $ki->bb);
-													// KUBIKASI
-													if($ki->flute == 'BF'){
-														$tT2 = 0.3;
-													}else if($ki->flute == 'CF'){
-														$tT2 = 0.4;
-													}else{
-														$tT2 = 0.7;
-													}
-													($iPengiriman <= 0) ? $intS2 = 0 : $intS2 = ($iPengiriman <= 0) ? 0 : $iPengiriman;
-													($iPengiriman <= 0) ? $tDF2 = 0 : $tDF2 = ($ki->ukuran_sheet_p / 1000) * ($ki->ukuran_sheet_l / 1000) * $tT2;
-													$sumKKItem += round(($tDF2 * $intS2) / 100,2);
+												}else{
+													$iPengiriman = 0;
 												}
+
+												// DEFISIT
+												$DefItem = $this->db->query("SELECT d.kode_po,d.bb,s.id_dev2,
+												(SELECT r.qty_muat FROM m_rencana_kirim r WHERE r.id_pl_box IS NOT NULL AND s.timb_tgl=r.rk_tgl AND s.timb_urut=r.rk_urut AND s.id_dev=r.dev_id) AS kiriman,
+												s.* FROM trs_dev_sys s
+												INNER JOIN trs_po_detail d ON s.id_po_header=d.id
+												WHERE d.kode_po='$ki->kode_po' AND s.id_pelanggan='$ki->id_pelanggan' AND s.id_produk='$ki->id_produk'
+												AND NOT EXISTS (
+												SELECT*FROM trs_dev_sys z WHERE s.id_dev=z.id_dev2
+												)
+												GROUP BY s.id_dev");
+												$sumDefItem = 0;
+												$sumDefItembb = 0;
+												if($DefItem->num_rows() != 0 && $iPengiriman > 0){
+													foreach($DefItem->result() as $dfc){
+														if($dfc->kiriman != null){
+															$dfcc = $dfc->qty_plan - $dfc->kiriman;
+															$sumDefItem += ($dfcc <= 0) ? 0 : $dfcc;
+															$sumDefItembb += ($dfcc <= 0) ? 0 : round($dfcc * $dfc->bb);
+														}
+													}
+												}
+												// DEFISIT
+												if($iPengiriman > $sumDefItem){
+													$intDefItemPCS = $sumDefItem;
+													$allDefItemPCS += $sumDefItem;
+													$allDefItemBB += $sumDefItembb;
+												}else{
+													$intDefItemPCS = ($iPengiriman <= 0) ? 0 : $iPengiriman;
+													$allDefItemPCS += ($iPengiriman <= 0) ? 0 : $iPengiriman;
+													$allDefItemBB += ($iPengiriman <= 0) ? 0 : round($iPengiriman * $ki->bb);
+												}
+												// KUBIKASI
+												if($ki->flute == 'BF'){
+													$tT2 = 0.3;
+												}else if($ki->flute == 'CF'){
+													$tT2 = 0.4;
+												}else{
+													$tT2 = 0.7;
+												}
+												($intDefItemPCS <= 0) ? $intS2 = 0 : $intS2 = ($intDefItemPCS <= 0) ? 0 : $intDefItemPCS;
+												($intDefItemPCS <= 0) ? $tDF2 = 0 : $tDF2 = ($ki->ukuran_sheet_p / 1000) * ($ki->ukuran_sheet_l / 1000) * $tT2;
+												$sumKKItem += round(($tDF2 * $intS2) / 100,2);
 											}
 											// %%
-											($sumItem > 0) ? $pengOS = number_format($sumItem,0,',','.') : $pengOS = 0;
-											($sumBBItem > 0) ? $pengBB = number_format($sumBBItem,0,',','.') : $pengBB = 0;
+											($allDefItemPCS > 0) ? $pengOS = number_format($allDefItemPCS,0,',','.') : $pengOS = 0;
+											($allDefItemBB > 0) ? $pengBB = number_format($allDefItemBB,0,',','.') : $pengBB = 0;
 
 											// CEK STOK GUDANG PER ITEM
 											$qq3 = $this->db->query("SELECT*FROM m_gudang_v3 g WHERE g.id_pelanggan='$p->id_pelanggan' AND g.id_produk='$p->id_produk' AND g.stat_s='On' ORDER BY g.tgl DESC, g.id DESC LIMIT 1");
@@ -660,8 +801,38 @@ class Laporan extends CI_Controller
 													$kirim = $this->m_fungsi->kiriman($n->kode_po, $n->id_produk, $n->qty);
 													$sisa = $kirim["sisa2"];
 													$bb = round($kirim["sisa2"] * $n->bb);
-													($sisa <= 0) ? $txtSisa = str_replace('-','+',number_format($sisa,0,',','.')) : $txtSisa = number_format($sisa,0,',','.');
-													($sisa <= 0) ? $txtBB = 0 : $txtBB = number_format($bb,0,',','.');
+													($sisa <= 0) ? $OSSys = 0 : $OSSys = $sisa;
+
+													// DEFISIT
+													$DefNOPO = $this->db->query("SELECT d.kode_po,d.bb,s.id_dev2,
+													(SELECT r.qty_muat FROM m_rencana_kirim r WHERE r.id_pl_box IS NOT NULL AND s.timb_tgl=r.rk_tgl AND s.timb_urut=r.rk_urut AND s.id_dev=r.dev_id) AS kiriman,
+													s.* FROM trs_dev_sys s
+													INNER JOIN trs_po_detail d ON s.id_po_header=d.id
+													WHERE d.kode_po='$n->kode_po' AND s.id_pelanggan='$n->id_pelanggan' AND s.id_produk='$n->id_produk'
+													AND NOT EXISTS (
+													SELECT*FROM trs_dev_sys z WHERE s.id_dev=z.id_dev2
+													)
+													GROUP BY s.id_dev");
+													$sumDefNOPO = 0;
+													$sumDefNOPObb = 0;
+													if($DefNOPO->num_rows() != 0 && $OSSys > 0){
+														foreach($DefNOPO->result() as $dfi){
+															if($dfi->kiriman != null){
+																$df2Is = $dfi->qty_plan - $dfi->kiriman;
+																$sumDefNOPO += ($df2Is <= 0) ? 0 : $df2Is;
+																$sumDefNOPObb += ($df2Is <= 0) ? 0 : round($df2Is * $dfi->bb);
+															}
+														}
+													}
+													if($OSSys > $sumDefNOPO){
+														$sumTDefNOPO = $sumDefNOPO;
+														$sumTDefNOPObb = $sumDefNOPObb;
+													}else{
+														$sumTDefNOPO = $sisa;
+														$sumTDefNOPObb = $bb;
+													}
+													($sumTDefNOPO <= 0) ? $txtSisa = str_replace('-','+',number_format($sumTDefNOPO,0,',','.')) : $txtSisa = number_format($sumTDefNOPO,0,',','.');
+													($sumTDefNOPO <= 0) ? $txtBB = 0 : $txtBB = number_format($sumTDefNOPObb,0,',','.');
 													
 													// TIMER EXPIRED PO
 													if($n->expired_po != null && $n->status_app3 == 'Y'){
@@ -689,9 +860,9 @@ class Laporan extends CI_Controller
 													}else{
 														$tt = 0.7;
 													}
-													($sisa <= 0) ? $intSisa = 0 : $intSisa = $sisa;
-													($sisa <= 0) ? $txtDF = 0 : $txtDF = ($n->ukuran_sheet_p / 1000) * ($n->ukuran_sheet_l / 1000) * $tt;
-													$kbmp = round(($txtDF * $intSisa) / 100,2); //'.$txtDF.' || '.$intSisa.'
+													($sumTDefNOPO <= 0) ? $intSisa = 0 : $intSisa = $sumTDefNOPO;
+													($sumTDefNOPO <= 0) ? $txtDF = 0 : $txtDF = ($n->ukuran_sheet_p / 1000) * ($n->ukuran_sheet_l / 1000) * $tt;
+													$kbmp = round(($txtDF * $intSisa) / 100,2);
 
 													$html .= '<tr class="tr444 p444'.$p0p.'" style="display:none">
 														<td style="border:1px solid #aaa;padding:5px 5px 5px 45px" colspan="6">
@@ -716,8 +887,8 @@ class Laporan extends CI_Controller
 					}
 					$xSumSTOKpcs += $sumSLSStok;
 					$xSumSTOKkg += $wLsStok;
-					$xSumDefisitpcs += $sumSLs;
-					$xSumDefisitkg += $sumBBSLs;
+					$xSumDefisitpcs += $allDefSalesPCS;
+					$xSumDefisitkg += $allDefSalesBB;
 					$xSumDefisitm3 += $sumKKSLs;
 				}
 				// TOTAL
@@ -1589,17 +1760,10 @@ class Laporan extends CI_Controller
 												foreach($DefNOPO->result() as $dfi){
 													if($dfi->kiriman != null){
 														$df2Is = $dfi->qty_plan - $dfi->kiriman;
-														// $bbIsis = ($df2Is < 0) ? 0 : round($df2Is * $dfi->bb);
-														// if($df2Is > 0){
-														// 	$htmlDefNOPO .= '<div>qty : '.$dfi->qty_plan.' - kiriman : '.$dfi->kiriman.' - pcs defisit : '.$df2Is.' - bb defisit : '.$bbIsis.'</div>';
-														// }
 														$sumDefNOPO += ($df2Is <= 0) ? 0 : $df2Is;
 														$sumDefNOPObb += ($df2Is <= 0) ? 0 : round($df2Is * $dfi->bb);
 													}
 												}
-												// $htmlDefNOPO .= '<div>---</div>';
-												// $htmlDefNOPO .= '<div>sum pcs defisit : '.$sumDefNOPO.'</div>';
-												// $htmlDefNOPO .= '<div>sum bb defisit : '.$sumDefNOPObb.'</div>';
 											}
 											if($OSSys > $sumDefNOPO){
 												$sumTDefNOPO = $sumDefNOPO;
